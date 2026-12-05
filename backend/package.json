@@ -4,18 +4,23 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node --watch src/index.ts",
-    "start": "node src/index.ts",
+    "dev": "node --env-file-if-exists=.env --env-file-if-exists=.env.local --watch src/index.ts",
+    "start": "node --env-file-if-exists=.env --env-file-if-exists=.env.local src/index.ts",
+    "db:migrate": "node --env-file-if-exists=.env --env-file-if-exists=.env.local src/db/migrate.ts",
+    "db:seed": "node --env-file-if-exists=.env --env-file-if-exists=.env.local src/db/seed-db.ts",
     "typecheck": "tsc --noEmit",
     "build": "tsc",
-    "test": "node --test src/**/*.spec.ts"
+    "test": "node --test src/lib/validation.spec.ts src/app.spec.ts"
   },
   "engines": {
     "node": ">=22.0.0"
   },
-  "dependencies": {},
+  "dependencies": {
+    "pg": "^8.16.0"
+  },
   "devDependencies": {
-    "@types/node": "^22.0.0",
+    "@types/node": "^22.15.0",
+    "@types/pg": "^8.15.0",
     "typescript": "^5.8.0"
   }
 }

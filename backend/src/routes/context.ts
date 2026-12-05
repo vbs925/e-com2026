@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { EnvConfig } from '../config/env.ts';
-import type { DataStore } from '../db/store.ts';
+import type { VoltiqRepository } from '../db/repository.ts';
 import type { CatalogService } from '../modules/catalog.service.ts';
 import type { CartCheckoutService } from '../modules/cart-checkout.service.ts';
 import type { AuthCustomerService } from '../modules/auth-customer.service.ts';
@@ -14,7 +14,7 @@ export interface RouteContext {
   path: string;
   requestId: string;
   env: EnvConfig;
-  store: DataStore;
+  repo: VoltiqRepository;
   catalog: CatalogService;
   cartCheckout: CartCheckoutService;
   authCustomer: AuthCustomerService;

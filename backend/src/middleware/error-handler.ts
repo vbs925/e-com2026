@@ -4,6 +4,7 @@ import type { ValidationIssue } from '../lib/validation.ts';
 export type ApiErrorCode =
   | 'VALIDATION_FAILED'
   | 'UNAUTHENTICATED'
+  | 'ACCOUNT_NOT_FOUND'
   | 'FORBIDDEN'
   | 'RESOURCE_NOT_FOUND'
   | 'CONFLICT'

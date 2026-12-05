@@ -3,7 +3,7 @@ import { requireAdmin } from '../middleware/auth.ts';
 import { readJsonBody, sendJson } from '../middleware/http.ts';
 
 export async function handleEngagementAndAdminRoutes(ctx: RouteContext): Promise<boolean> {
-  const { req, res, method, path, store, engagement, catalog, cartCheckout } = ctx;
+  const { req, res, method, path, repo, engagement, catalog, cartCheckout } = ctx;
 
   // API-010: POST /api/v1/newsletter/subscriptions
   if (method === 'POST' && path === '/api/v1/newsletter/subscriptions') {
@@ -34,7 +34,7 @@ export async function handleEngagementAndAdminRoutes(ctx: RouteContext): Promise
   // API-013: PATCH /api/v1/admin/products/:slug
   const adminProductMatch = path.match(/^\/api\/v1\/admin\/products\/([^/]+)$/);
   if (method === 'PATCH' && adminProductMatch) {
-    requireAdmin(req, store);
+    await requireAdmin(req, repo);
     const slug = decodeURIComponent(adminProductMatch[1]);
     const body = await readJsonBody<{
       priceCents?: unknown;
@@ -44,7 +44,7 @@ export async function handleEngagementAndAdminRoutes(ctx: RouteContext): Promise
       featured?: unknown;
       version?: unknown;
     }>(req);
-    const product = catalog.adminUpdateProduct(slug, body);
+    const product = await catalog.adminUpdateProduct(slug, body);
     sendJson(res, 200, { product });
     return true;
   }
@@ -52,7 +52,7 @@ export async function handleEngagementAndAdminRoutes(ctx: RouteContext): Promise
   // API-014: PATCH /api/v1/admin/orders/:id
   const adminOrderMatch = path.match(/^\/api\/v1\/admin\/orders\/([^/]+)$/);
   if (method === 'PATCH' && adminOrderMatch) {
-    requireAdmin(req, store);
+    await requireAdmin(req, repo);
     const orderId = decodeURIComponent(adminOrderMatch[1]);
     const body = await readJsonBody<{ status?: unknown; trackingNumber?: unknown }>(req);
     const idempotencyHeader = req.headers['idempotency-key'];

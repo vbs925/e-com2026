@@ -1,5 +1,5 @@
-import type { DataStore } from '../db/store.ts';
-import type { CartEntity, OrderEntity, OrderItemEntity, OrderStatus } from '../types/index.ts';
+import type { VoltiqRepository } from '../db/repository.ts';
+import type { OrderEntity, OrderItemEntity, OrderStatus } from '../types/index.ts';
 import type { PaymentAdapter } from '../integrations/payment.adapter.ts';
 import type { EmailAdapter } from '../integrations/email.adapter.ts';
 import { ApiError } from '../middleware/error-handler.ts';
@@ -50,85 +50,60 @@ const ALLOWED_ADMIN_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
 
 // CMP-004: Cart & Checkout Module
 export class CartCheckoutService {
-  private store: DataStore;
+  private repo: VoltiqRepository;
   private payment: PaymentAdapter;
   private email: EmailAdapter;
   private frontendOrigin: string;
   private webhookSecret: string;
 
   constructor(deps: {
-    store: DataStore;
+    repo: VoltiqRepository;
     payment: PaymentAdapter;
     email: EmailAdapter;
     frontendOrigin: string;
     webhookSecret: string;
   }) {
-    this.store = deps.store;
+    this.repo = deps.repo;
     this.payment = deps.payment;
     this.email = deps.email;
     this.frontendOrigin = deps.frontendOrigin;
     this.webhookSecret = deps.webhookSecret;
   }
 
-  private getOrCreateCart(owner: { userId?: string; guestToken?: string }): {
-    cart: CartEntity;
+  private async resolveCart(owner: { userId?: string; guestToken?: string }): Promise<{
+    cartId: string;
     newGuestToken?: string;
-  } {
-    const now = new Date();
-    const expiresAt = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000).toISOString();
-
+  }> {
     if (owner.userId) {
-      let cart = this.store.carts.find((c) => c.userId === owner.userId && c.status === 'active');
-      if (!cart) {
-        cart = {
-          id: newId(),
-          userId: owner.userId,
-          sessionTokenHash: null,
-          status: 'active',
-          expiresAt,
-          createdAt: now.toISOString(),
-          updatedAt: now.toISOString(),
-        };
-        this.store.carts.push(cart);
-      }
-      return { cart };
+      const cart = await this.repo.getOrCreateActiveCart({ userId: owner.userId });
+      return { cartId: cart.id };
     }
 
     if (owner.guestToken) {
-      const hash = sha256(owner.guestToken);
-      const existing = this.store.carts.find(
-        (c) => c.sessionTokenHash === hash && c.status === 'active'
-      );
-      if (existing) return { cart: existing };
+      const existing = await this.repo.findActiveCartByGuestHash(sha256(owner.guestToken));
+      if (existing) return { cartId: existing.id };
     }
 
     const newGuestToken = randomToken(24);
-    const cart: CartEntity = {
-      id: newId(),
-      userId: null,
-      sessionTokenHash: sha256(newGuestToken),
-      status: 'active',
-      expiresAt,
-      createdAt: now.toISOString(),
-      updatedAt: now.toISOString(),
-    };
-    this.store.carts.push(cart);
-    return { cart, newGuestToken };
+    const cart = await this.repo.getOrCreateActiveCart({
+      newGuestTokenHash: sha256(newGuestToken),
+    });
+    return { cartId: cart.id, newGuestToken };
   }
 
-  getCartSnapshot(owner: { userId?: string; guestToken?: string }): {
+  async getCartSnapshot(owner: { userId?: string; guestToken?: string }): Promise<{
     snapshot: CartSnapshot;
     newGuestToken?: string;
-  } {
-    const { cart, newGuestToken } = this.getOrCreateCart(owner);
-    return { snapshot: this.serializeCart(cart.id), newGuestToken };
+  }> {
+    const { cartId, newGuestToken } = await this.resolveCart(owner);
+    return { snapshot: await this.serializeCart(cartId), newGuestToken };
   }
 
   // API-004 (UC-002)
-  upsertCartItem(
+  async upsertCartItem(
     owner: { userId?: string; guestToken?: string },
     input: { productSlug: unknown; qty: unknown }
-  ): { snapshot: CartSnapshot; newGuestToken?: string } {
+  ): Promise<{ snapshot: CartSnapshot; newGuestToken?: string }> {
     if (!isValidSlug(input.productSlug)) {
       throw new ApiError(400, 'VALIDATION_FAILED', 'Invalid productSlug.');
     }
@@ -137,9 +112,7 @@ export class CartCheckoutService {
       throw new ApiError(400, 'VALIDATION_FAILED', qtyIssues[0].message, qtyIssues);
     }
 
-    const product = this.store.products.find(
-      (p) => p.slug === input.productSlug && p.status === 'active'
-    );
+    const product = await this.repo.findProductBySlug(input.productSlug, true);
     if (!product) {
       throw new ApiError(404, 'RESOURCE_NOT_FOUND', `Product '${input.productSlug}' was not found.`);
     }
@@ -154,74 +127,18 @@ export class CartCheckoutService {
       );
     }
 
-    const { cart, newGuestToken } = this.getOrCreateCart(owner);
-    const existingIdx = this.store.cartItems.findIndex(
-      (ci) => ci.cartId === cart.id && ci.productId === product.id
-    );
-    const nowIso = new Date().toISOString();
-
-    if (qty === 0) {
-      if (existingIdx !== -1) this.store.cartItems.splice(existingIdx, 1);
-    } else if (existingIdx !== -1) {
-      this.store.cartItems[existingIdx].qty = qty;
-      this.store.cartItems[existingIdx].updatedAt = nowIso;
-    } else {
-      this.store.cartItems.push({
-        id: newId(),
-        cartId: cart.id,
-        productId: product.id,
-        qty,
-        createdAt: nowIso,
-        updatedAt: nowIso,
-      });
-    }
-
-    cart.updatedAt = nowIso;
-    return { snapshot: this.serializeCart(cart.id), newGuestToken };
+    const { cartId, newGuestToken } = await this.resolveCart(owner);
+    await this.repo.upsertCartItem(cartId, product.id, qty);
+    return { snapshot: await this.serializeCart(cartId), newGuestToken };
   }
 
-  // FR-005: Merge guest cart into authenticated user cart on login
-  mergeGuestCartIntoUser(guestToken: string | undefined, userId: string): number {
+  // FR-005
+  async mergeGuestCartIntoUser(guestToken: string | undefined, userId: string): Promise<number> {
     if (!guestToken) return 0;
-    const guestCart = this.store.carts.find(
-      (c) => c.sessionTokenHash === sha256(guestToken) && c.status === 'active'
-    );
+    const guestCart = await this.repo.findActiveCartByGuestHash(sha256(guestToken));
     if (!guestCart) return 0;
-
-    const guestItems = this.store.cartItems.filter((ci) => ci.cartId === guestCart.id);
-    if (guestItems.length === 0) return 0;
-
-    const { cart: userCart } = this.getOrCreateCart({ userId });
-    const nowIso = new Date().toISOString();
-    let mergedCount = 0;
-
-    for (const gi of guestItems) {
-      const product = this.store.products.find((p) => p.id === gi.productId && p.status === 'active');
-      if (!product || product.stock <= 0) continue;
-
-      const existing = this.store.cartItems.find(
-        (ui) => ui.cartId === userCart.id && ui.productId === gi.productId
-      );
-      const maxAllowed = Math.min(10, product.stock);
-      if (existing) {
-        existing.qty = Math.min(maxAllowed, existing.qty + gi.qty);
-        existing.updatedAt = nowIso;
-      } else {
-        this.store.cartItems.push({
-          id: newId(),
-          cartId: userCart.id,
-          productId: gi.productId,
-          qty: Math.min(maxAllowed, gi.qty),
-          createdAt: nowIso,
-          updatedAt: nowIso,
-        });
-      }
-      mergedCount += gi.qty;
-    }
-
-    guestCart.status = 'converted';
-    this.store.cartItems = this.store.cartItems.filter((ci) => ci.cartId !== guestCart.id);
-    return mergedCount;
+    const userCart = await this.repo.getOrCreateActiveCart({ userId });
+    return this.repo.mergeCarts(guestCart.id, userCart.id);
   }
 
   // API-005 (UC-003)
@@ -231,7 +148,7 @@ export class CartCheckoutService {
   ): Promise<{ orderId: string; orderNumber: string; checkoutUrl: string; guestLookupToken?: string }> {
     const idempotencyKey = input.idempotencyKey?.trim();
     if (idempotencyKey) {
-      const cached = this.store.checkoutIdempotency.get(idempotencyKey);
+      const cached = await this.repo.findCheckoutIdempotency(idempotencyKey);
       if (cached) return cached;
     }
 
@@ -245,40 +162,40 @@ export class CartCheckoutService {
       throw new ApiError(400, 'VALIDATION_FAILED', 'Checkout details failed validation.', issues);
     }
 
-    const { cart } = this.getOrCreateCart(owner);
-    const lines = this.store.cartItems.filter((ci) => ci.cartId === cart.id);
+    const { cartId } = await this.resolveCart(owner);
+    const lines = await this.repo.listCartItemsWithProducts(cartId);
     if (lines.length === 0) {
       throw new ApiError(400, 'VALIDATION_FAILED', 'Cannot start checkout with an empty cart.');
     }
 
     let subtotalCents = 0;
-    const orderItemsDraft: Array<Omit<OrderItemEntity, 'orderId'>> = [];
+    const orderId = newId();
+    const orderItems: OrderItemEntity[] = [];
 
-    for (const line of lines) {
-      const product = this.store.products.find((p) => p.id === line.productId && p.status === 'active');
-      if (!product || product.stock < line.qty) {
+    for (const { item, product } of lines) {
+      if (product.stock < item.qty) {
         throw new ApiError(
           409,
           'INSUFFICIENT_STOCK',
-          `Insufficient stock for ${product?.name ?? 'requested item'}.`,
-          [{ availableStock: product?.stock ?? 0 }]
+          `Insufficient stock for ${product.name}.`,
+          [{ availableStock: product.stock }]
         );
       }
-      const lineTotalCents = product.priceCents * line.qty;
+      const lineTotalCents = product.priceCents * item.qty;
       subtotalCents += lineTotalCents;
-      orderItemsDraft.push({
+      orderItems.push({
         id: newId(),
+        orderId,
         productId: product.id,
         productNameSnapshot: product.name,
         unitPriceCents: product.priceCents,
-        qty: line.qty,
+        qty: item.qty,
         lineTotalCents,
       });
     }
 
     const nowIso = new Date().toISOString();
-    const orderId = newId();
-    const orderNumber = this.store.nextOrderNumber();
+    const orderNumber = await this.repo.nextOrderNumber();
     const guestLookupToken = randomToken(16);
 
     const session = await this.payment.createCheckoutSession({
@@ -311,27 +228,18 @@ export class CartCheckoutService {
       updatedAt: nowIso,
     };
 
-    this.store.orders.push(order);
-    for (const item of orderItemsDraft) {
-      this.store.orderItems.push({ ...item, orderId });
-    }
+    await this.repo.createPendingOrder(
+      order,
+      orderItems,
+      idempotencyKey ? { key: idempotencyKey, checkoutUrl: session.checkoutUrl } : undefined
+    );
 
-    const result = {
+    return {
       orderId,
       orderNumber,
       checkoutUrl: session.checkoutUrl,
       ...(owner.userId ? {} : { guestLookupToken }),
     };
-
-    if (idempotencyKey) {
-      this.store.checkoutIdempotency.set(idempotencyKey, {
-        orderId: result.orderId,
-        orderNumber: result.orderNumber,
-        checkoutUrl: result.checkoutUrl,
-      });
-    }
-
-    return result;
   }
 
   // API-006 (UC-003 step 6, BR-003, AC-007, AC-016)
@@ -354,98 +262,53 @@ export class CartCheckoutService {
       throw new ApiError(400, 'VALIDATION_FAILED', 'Webhook payload requires eventId and orderId.');
     }
 
-    // UC-003-A2: idempotent replay protection
-    if (this.store.processedWebhookEvents.has(payload.eventId)) {
-      return { received: true, outcome: 'duplicate_ignored' };
-    }
-
-    const order = this.store.orders.find((o) => o.id === payload.orderId);
-    if (!order) {
+    const result = await this.repo.settleOrderFromWebhook(payload.eventId, payload.orderId);
+    if (result.outcome === 'not_found') {
       throw new ApiError(404, 'RESOURCE_NOT_FOUND', `Order '${payload.orderId}' not found.`);
     }
 
-    if (order.status !== 'pending_payment') {
-      this.store.processedWebhookEvents.add(payload.eventId);
-      return { received: true, outcome: 'already_settled' };
-    }
-
-    const items = this.store.orderItems.filter((oi) => oi.orderId === order.id);
-    const nowIso = new Date().toISOString();
-
-    // BR-003: Atomic all-or-nothing stock verification before decrementing
-    const hasSufficientStock = items.every((item) => {
-      const product = this.store.products.find((p) => p.id === item.productId);
-      return product !== undefined && product.stock >= item.qty;
-    });
-
-    if (!hasSufficientStock) {
-      // UC-003-F1: Auto-refund on concurrent oversell conflict
-      order.status = 'refunded';
-      order.updatedAt = nowIso;
-      if (order.paymentProviderRef) {
-        await this.payment.refundPayment(order.paymentProviderRef, `oversell_${order.id}`);
+    if (result.outcome === 'refunded_insufficient_stock' && result.order) {
+      if (result.order.paymentProviderRef) {
+        await this.payment.refundPayment(
+          result.order.paymentProviderRef,
+          `oversell_${result.order.id}`
+        );
       }
       await this.email.send({
-        to: order.customerEmail,
-        subject: `VOLTIQ Order ${order.orderNumber} Refunded — Out of Stock`,
-        text: `Unfortunately an item in order ${order.orderNumber} sold out simultaneously. A full refund has been initiated.`,
+        to: result.order.customerEmail,
+        subject: `VOLTIQ Order ${result.order.orderNumber} Refunded — Out of Stock`,
+        text: `Unfortunately an item in order ${result.order.orderNumber} sold out simultaneously. A full refund has been initiated.`,
       });
-      this.store.processedWebhookEvents.add(payload.eventId);
-      return { received: true, outcome: 'refunded_insufficient_stock' };
+    } else if (result.outcome === 'paid' && result.order) {
+      await this.email.send({
+        to: result.order.customerEmail,
+        subject: `VOLTIQ Order Confirmed — ${result.order.orderNumber}`,
+        text: `Your order ${result.order.orderNumber} is confirmed and scheduled for 48H dispatch.`,
+      });
     }
 
-    for (const item of items) {
-      const product = this.store.products.find((p) => p.id === item.productId)!;
-      product.stock -= item.qty;
-      product.updatedAt = nowIso;
-    }
-
-    order.status = 'paid';
-    order.paidAt = nowIso;
-    order.updatedAt = nowIso;
-
-    // Clear active cart for authenticated buyer
-    if (order.userId) {
-      const activeCart = this.store.carts.find(
-        (c) => c.userId === order.userId && c.status === 'active'
-      );
-      if (activeCart) {
-        activeCart.status = 'converted';
-        this.store.cartItems = this.store.cartItems.filter((ci) => ci.cartId !== activeCart.id);
-      }
-    }
-
-    this.store.processedWebhookEvents.add(payload.eventId);
-
-    await this.email.send({
-      to: order.customerEmail,
-      subject: `VOLTIQ Order Confirmed — ${order.orderNumber}`,
-      text: `Your order ${order.orderNumber} is confirmed and scheduled for 48H dispatch.`,
-    });
-
-    return { received: true, outcome: 'paid' };
+    return { received: true, outcome: result.outcome };
   }
 
   // API-008
-  listOrders(query: { userId?: string; guestToken?: string }): { items: OrderDTO[]; nextCursor: null } {
-    let orders: OrderEntity[] = [];
+  async listOrders(query: { userId?: string; guestToken?: string }): Promise<{
+    items: OrderDTO[];
+    nextCursor: null;
+  }> {
     if (query.userId) {
-      orders = this.store.orders.filter((o) => o.userId === query.userId);
-    } else if (query.guestToken) {
-      orders = this.store.orders.filter((o) => o.guestLookupToken === query.guestToken);
-      if (orders.length === 0) {
-        throw new ApiError(404, 'RESOURCE_NOT_FOUND', 'Order not found for provided lookup token.');
-      }
-    } else {
-      throw new ApiError(401, 'UNAUTHENTICATED', 'Sign in or provide a guest order lookup token.');
+      const records = await this.repo.listOrdersByUser(query.userId);
+      return { items: records.map((r) => this.toOrderDTO(r.order, r.items)), nextCursor: null };
     }
 
-    return {
-      items: orders
-        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-        .map((o) => this.toOrderDTO(o)),
-      nextCursor: null,
-    };
+    if (query.guestToken) {
+      const record = await this.repo.findOrderByGuestToken(query.guestToken);
+      if (!record) {
+        throw new ApiError(404, 'RESOURCE_NOT_FOUND', 'Order not found for provided lookup token.');
+      }
+      return { items: [this.toOrderDTO(record.order, record.items)], nextCursor: null };
+    }
+
+    throw new ApiError(401, 'UNAUTHENTICATED', 'Sign in or provide a guest order lookup token.');
   }
 
   // API-014 (UC-007)
@@ -453,73 +316,72 @@ export class CartCheckoutService {
     orderId: string,
     patch: { status?: unknown; trackingNumber?: unknown; idempotencyKey?: string }
   ): Promise<OrderDTO> {
-    const order = this.store.orders.find((o) => o.id === orderId);
-    if (!order) {
+    const existing = await this.repo.findOrderById(orderId);
+    if (!existing) {
       throw new ApiError(404, 'RESOURCE_NOT_FOUND', `Order '${orderId}' was not found.`);
     }
 
     const nextStatus = patch.status as OrderStatus | undefined;
-    if (!nextStatus || !ALLOWED_ADMIN_TRANSITIONS[order.status].includes(nextStatus)) {
+    if (!nextStatus || !ALLOWED_ADMIN_TRANSITIONS[existing.order.status].includes(nextStatus)) {
       throw new ApiError(
         400,
         'VALIDATION_FAILED',
-        `Cannot transition order from '${order.status}' to '${String(nextStatus)}'.`
+        `Cannot transition order from '${existing.order.status}' to '${String(nextStatus)}'.`
       );
     }
 
-    const nowIso = new Date().toISOString();
+    let trackingNumber: string | undefined;
     if (nextStatus === 'shipped') {
       if (typeof patch.trackingNumber !== 'string' || patch.trackingNumber.trim().length < 4) {
         throw new ApiError(400, 'VALIDATION_FAILED', 'Tracking number is required when marking order shipped.');
       }
-      order.trackingNumber = patch.trackingNumber.trim();
+      trackingNumber = patch.trackingNumber.trim();
     }
 
-    if (nextStatus === 'delivered') {
-      order.deliveredAt = nowIso;
-    }
+    const deliveredAt = nextStatus === 'delivered' ? new Date().toISOString() : undefined;
 
-    if (nextStatus === 'refunded' && order.paymentProviderRef) {
+    if (nextStatus === 'refunded' && existing.order.paymentProviderRef) {
       await this.payment.refundPayment(
-        order.paymentProviderRef,
-        patch.idempotencyKey ?? `admin_refund_${order.id}`
+        existing.order.paymentProviderRef,
+        patch.idempotencyKey ?? `admin_refund_${existing.order.id}`
       );
     }
 
-    order.status = nextStatus;
-    order.updatedAt = nowIso;
+    const updated = await this.repo.updateOrderStatus(orderId, {
+      status: nextStatus,
+      trackingNumber,
+      deliveredAt,
+    });
+    if (!updated) {
+      throw new ApiError(404, 'RESOURCE_NOT_FOUND', `Order '${orderId}' was not found.`);
+    }
 
     if (nextStatus === 'shipped') {
       await this.email.send({
-        to: order.customerEmail,
-        subject: `VOLTIQ Order Shipped — ${order.orderNumber}`,
-        text: `Your order ${order.orderNumber} has shipped. Tracking: ${order.trackingNumber}.`,
+        to: updated.order.customerEmail,
+        subject: `VOLTIQ Order Shipped — ${updated.order.orderNumber}`,
+        text: `Your order ${updated.order.orderNumber} has shipped. Tracking: ${updated.order.trackingNumber}.`,
       });
     }
 
-    return this.toOrderDTO(order);
+    return this.toOrderDTO(updated.order, updated.items);
   }
 
-  private serializeCart(cartId: string): CartSnapshot {
-    const rows = this.store.cartItems.filter((ci) => ci.cartId === cartId);
-    const items: CartSnapshot['items'] = [];
+  private async serializeCart(cartId: string): Promise<CartSnapshot> {
+    const rows = await this.repo.listCartItemsWithProducts(cartId);
     let totalItems = 0;
     let subtotalCents = 0;
-
-    for (const row of rows) {
-      const product = this.store.products.find((p) => p.id === row.productId && p.status === 'active');
-      if (!product) continue;
-      const lineTotalCents = product.priceCents * row.qty;
-      totalItems += row.qty;
+    const items = rows.map(({ item, product }) => {
+      const lineTotalCents = product.priceCents * item.qty;
+      totalItems += item.qty;
       subtotalCents += lineTotalCents;
-      items.push({ product: toProductDTO(product), qty: row.qty, lineTotalCents });
-    }
+      return { product: toProductDTO(product), qty: item.qty, lineTotalCents };
+    });
 
     return { cartId, items, totalItems, subtotalCents, currency: 'USD' };
   }
 
-  private toOrderDTO(o: OrderEntity): OrderDTO {
-    // BR-005: 30-day return window from deliveredAt
+  private toOrderDTO(o: OrderEntity, items: OrderItemEntity[]): OrderDTO {
     const returnEligibleUntil = o.deliveredAt
       ? new Date(new Date(o.deliveredAt).getTime() + 30 * 24 * 60 * 60 * 1000).toISOString()
       : null;
@@ -538,7 +400,7 @@ export class CartCheckoutService {
       paidAt: o.paidAt,
       deliveredAt: o.deliveredAt,
       returnEligibleUntil,
-      items: this.store.orderItems.filter((oi) => oi.orderId === o.id),
+      items,
       createdAt: o.createdAt,
     };
   }

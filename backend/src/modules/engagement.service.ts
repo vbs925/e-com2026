@@ -1,4 +1,4 @@
-import type { DataStore } from '../db/store.ts';
+import type { VoltiqRepository } from '../db/repository.ts';
 import type { EmailAdapter } from '../integrations/email.adapter.ts';
 import { ApiError } from '../middleware/error-handler.ts';
 import { newId } from '../lib/crypto.ts';
@@ -6,11 +6,11 @@ import { normalizeEmail, validateMerchantInquiry } from '../lib/validation.ts';
 
 // CMP-006: Engagement & Leads Module (Newsletter + Merchant Inquiries)
 export class EngagementService {
-  private store: DataStore;
+  private repo: VoltiqRepository;
   private email: EmailAdapter;
 
-  constructor(store: DataStore, email: EmailAdapter) {
-    this.store = store;
+  constructor(repo: VoltiqRepository, email: EmailAdapter) {
+    this.repo = repo;
     this.email = email;
   }
 
@@ -23,33 +23,16 @@ export class EngagementService {
       ]);
     }
 
-    const existing = this.store.newsletterSubscribers.find((s) => s.email === email);
-    const nowIso = new Date().toISOString();
-
-    if (existing) {
-      if (existing.status === 'unsubscribed') {
-        existing.status = 'subscribed';
-        existing.consentedAt = nowIso;
-        existing.unsubscribedAt = null;
-      }
-      return { status: 'subscribed', created: false };
+    const { created } = await this.repo.upsertNewsletterSubscriber(email);
+    if (created) {
+      await this.email.send({
+        to: email,
+        subject: 'Welcome to VOLTIQ // Transmission',
+        text: "You're on the list for early drops, restock alerts, and subscriber-only pricing.",
+      });
     }
 
-    this.store.newsletterSubscribers.push({
-      id: newId(),
-      email,
-      status: 'subscribed',
-      consentedAt: nowIso,
-      unsubscribedAt: null,
-    });
-
-    await this.email.send({
-      to: email,
-      subject: 'Welcome to VOLTIQ // Transmission',
-      text: "You're on the list for early drops, restock alerts, and subscriber-only pricing.",
-    });
-
-    return { status: 'subscribed', created: true };
+    return { status: 'subscribed', created };
   }
 
   // API-011 (FR-012, UC-005)
@@ -64,16 +47,15 @@ export class EngagementService {
       throw new ApiError(400, 'VALIDATION_FAILED', result.issues[0].message, result.issues);
     }
 
-    const inquiry = {
+    const inquiry = await this.repo.createMerchantInquiry({
       id: newId(),
       companyName: result.data.companyName,
       contactEmail: result.data.contactEmail,
       category: result.data.category,
       message: result.data.message,
-      status: 'new' as const,
+      status: 'new',
       createdAt: new Date().toISOString(),
-    };
-    this.store.merchantInquiries.push(inquiry);
+    });
 
     await this.email.send({
       to: inquiry.contactEmail,

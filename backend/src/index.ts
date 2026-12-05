@@ -1,16 +1,25 @@
 import { createApp } from './app.ts';
 
-const { server, env } = createApp();
+const app = createApp();
 
-server.listen(env.port, () => {
+app.server.listen(app.env.port, () => {
   console.log(
     JSON.stringify({
       event: 'server.started',
       service: 'voltiq-backend',
-      port: env.port,
-      url: `http://localhost:${env.port}`,
-      apiBase: `http://localhost:${env.port}/api/v1`,
-      database: env.databaseUrl ? 'postgres' : 'memory-dev',
+      port: app.env.port,
+      url: `http://localhost:${app.env.port}`,
+      apiBase: `http://localhost:${app.env.port}/api/v1`,
+      database: app.repo.driver,
     })
   );
 });
+
+async function shutdown(signal: string): Promise<void> {
+  console.log(JSON.stringify({ event: 'server.shutdown', signal }));
+  await app.close();
+  process.exit(0);
+}
+
+process.on('SIGINT', () => void shutdown('SIGINT'));
+process.on('SIGTERM', () => void shutdown('SIGTERM'));

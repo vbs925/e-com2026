@@ -10,14 +10,14 @@ import {
 } from '../middleware/http.ts';
 
 export async function handleCommerceRoutes(ctx: RouteContext): Promise<boolean> {
-  const { req, res, method, path, env, store, cartCheckout } = ctx;
+  const { req, res, method, path, env, repo, cartCheckout } = ctx;
   const isProd = env.nodeEnv === 'production';
 
-  // GET /api/v1/cart (helper read for Cart Drawer)
+  // GET /api/v1/cart
   if (method === 'GET' && path === '/api/v1/cart') {
-    const user = resolveSessionUser(req, store);
+    const user = await resolveSessionUser(req, repo);
     const cookies = parseCookies(req);
-    const { snapshot, newGuestToken } = cartCheckout.getCartSnapshot({
+    const { snapshot, newGuestToken } = await cartCheckout.getCartSnapshot({
       userId: user?.id,
       guestToken: cookies[CART_COOKIE_NAME],
     });
@@ -33,10 +33,10 @@ export async function handleCommerceRoutes(ctx: RouteContext): Promise<boolean> 
 
   // API-004: PUT /api/v1/cart/items
   if (method === 'PUT' && path === '/api/v1/cart/items') {
-    const user = resolveSessionUser(req, store);
+    const user = await resolveSessionUser(req, repo);
     const cookies = parseCookies(req);
     const body = await readJsonBody<{ productSlug?: unknown; qty?: unknown }>(req);
-    const { snapshot, newGuestToken } = cartCheckout.upsertCartItem(
+    const { snapshot, newGuestToken } = await cartCheckout.upsertCartItem(
       { userId: user?.id, guestToken: cookies[CART_COOKIE_NAME] },
       { productSlug: body.productSlug, qty: body.qty }
     );
@@ -52,7 +52,7 @@ export async function handleCommerceRoutes(ctx: RouteContext): Promise<boolean> 
 
   // API-005: POST /api/v1/checkout/sessions
   if (method === 'POST' && path === '/api/v1/checkout/sessions') {
-    const user = resolveSessionUser(req, store);
+    const user = await resolveSessionUser(req, repo);
     const cookies = parseCookies(req);
     const body = await readJsonBody<{ email?: unknown; shippingAddress?: unknown }>(req);
     const idempotencyHeader = req.headers['idempotency-key'];

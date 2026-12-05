@@ -1,6 +1,8 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { loadEnv, type EnvConfig } from './config/env.ts';
-import { DataStore } from './db/store.ts';
+import type { VoltiqRepository } from './db/repository.ts';
+import { PostgresRepository } from './db/postgres-repository.ts';
+import { MemoryRepository } from './db/memory-repository.ts';
 import { MockPaymentAdapter, type PaymentAdapter } from './integrations/payment.adapter.ts';
 import { ResendEmailAdapter, type EmailAdapter } from './integrations/email.adapter.ts';
 import { CatalogService } from './modules/catalog.service.ts';
@@ -18,45 +20,47 @@ import type { RouteContext } from './routes/context.ts';
 
 export interface AppDependencies {
   env?: EnvConfig;
-  store?: DataStore;
+  repo?: VoltiqRepository;
   payment?: PaymentAdapter;
   email?: EmailAdapter;
 }
 
 export interface VoltiqApp {
   server: Server;
-  store: DataStore;
+  repo: VoltiqRepository;
   env: EnvConfig;
+  close(): Promise<void>;
 }
 
 /**
- * App factory (per docs/FOLDER-STRUCTURE.md): constructs the HTTP server and
- * domain modules without binding to a port, so tests and deploy targets share
- * the exact same instance.
+ * App factory (per docs/FOLDER-STRUCTURE.md): uses Neon PostgreSQL via
+ * PostgresRepository whenever DATABASE_URL is configured (ADR-002), falling back
+ * to MemoryRepository when unset (e.g., offline unit/integration tests).
  */
 export function createApp(deps: AppDependencies = {}): VoltiqApp {
   const env = deps.env ?? loadEnv();
-  const store = deps.store ?? new DataStore();
+  const repo: VoltiqRepository =
+    deps.repo ??
+    (env.databaseUrl ? new PostgresRepository(env.databaseUrl) : new MemoryRepository());
   const payment = deps.payment ?? new MockPaymentAdapter();
   const email = deps.email ?? new ResendEmailAdapter(env);
 
-  const catalog = new CatalogService(store);
+  const catalog = new CatalogService(repo);
   const cartCheckout = new CartCheckoutService({
-    store,
+    repo,
     payment,
     email,
     frontendOrigin: env.frontendOrigin,
     webhookSecret: env.paymentWebhookSecret,
   });
-  const authCustomer = new AuthCustomerService(store, cartCheckout);
-  const engagement = new EngagementService(store, email);
+  const authCustomer = new AuthCustomerService(repo, cartCheckout);
+  const engagement = new EngagementService(repo, email);
 
   const server = createServer(async (req: IncomingMessage, res: ServerResponse) => {
     const startMs = Date.now();
     const requestId = `req_${newId().slice(0, 12)}`;
     res.setHeader('X-Request-Id', requestId);
 
-    // CORS for VOLTIQ frontend
     const origin = req.headers.origin;
     if (origin === env.frontendOrigin) {
       res.setHeader('Access-Control-Allow-Origin', origin);
@@ -80,10 +84,12 @@ export function createApp(deps: AppDependencies = {}): VoltiqApp {
 
     try {
       if (method === 'GET' && path === '/health') {
-        sendJson(res, 200, {
-          status: 'ok',
+        const dbHealthy = await repo.healthCheck();
+        sendJson(res, dbHealthy ? 200 : 503, {
+          status: dbHealthy ? 'ok' : 'degraded',
           service: 'voltiq-backend',
-          database: env.databaseUrl ? 'postgres' : 'memory-dev',
+          database: repo.driver,
+          dbConnected: dbHealthy,
           paymentAdapter: payment.mode,
           timestamp: new Date().toISOString(),
         });
@@ -98,7 +104,7 @@ export function createApp(deps: AppDependencies = {}): VoltiqApp {
         path,
         requestId,
         env,
-        store,
+        repo,
         catalog,
         cartCheckout,
         authCustomer,
@@ -131,5 +137,15 @@ export function createApp(deps: AppDependencies = {}): VoltiqApp {
     }
   });
 
-  return { server, store, env };
+  return {
+    server,
+    repo,
+    env,
+    async close() {
+      await new Promise<void>((resolve, reject) => {
+        server.close((err) => (err ? reject(err) : resolve()));
+      });
+      await repo.close();
+    },
+  };
 }
