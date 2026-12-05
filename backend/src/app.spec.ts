@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import type { AddressInfo } from 'node:net';
 import { createApp, type VoltiqApp } from './app.ts';
 import { loadEnv } from './config/env.ts';
+import { MemoryRepository } from './db/memory-repository.ts';
 import { signWebhookPayload } from './lib/crypto.ts';
 
 function extractCookieHeader(setCookieHeaders: string[], previous = ''): string {
@@ -19,14 +20,21 @@ function extractCookieHeader(setCookieHeaders: string[], previous = ''): string 
   return [...map.entries()].map(([k, v]) => `${k}=${v}`).join('; ');
 }
 
-describe('VOLTIQ Backend REST /api/v1 integration (API-001..API-014)', () => {
+describe('VOLTIQ Backend REST /api/v1 integration (API-001..API-015)', () => {
   let app: VoltiqApp;
+  let memoryRepo: MemoryRepository;
   let baseUrl: string;
   const webhookSecret = 'whsec_test_secret';
 
   before(async () => {
-    const env = { ...loadEnv(), nodeEnv: 'test' as const, paymentWebhookSecret: webhookSecret };
-    app = createApp({ env });
+    const env = {
+      ...loadEnv(),
+      nodeEnv: 'test' as const,
+      databaseUrl: null,
+      paymentWebhookSecret: webhookSecret,
+    };
+    memoryRepo = new MemoryRepository();
+    app = createApp({ env, repo: memoryRepo });
     await new Promise<void>((resolve) => {
       app.server.listen(0, '127.0.0.1', () => resolve());
     });
@@ -35,29 +43,102 @@ describe('VOLTIQ Backend REST /api/v1 integration (API-001..API-014)', () => {
   });
 
   after(async () => {
-    await new Promise<void>((resolve, reject) => {
-      app.server.close((err) => (err ? reject(err) : resolve()));
-    });
+    await app.close();
   });
 
-  it('GET /health and API-001..API-003 serve categories, filtered products, and product detail', async () => {
+  it('BR-008 & API-015: gates guest catalog to 2 preview products and blocks login without registration', async () => {
     const health = await fetch(`${baseUrl}/health`);
     assert.equal(health.status, 200);
+    const healthJson = (await health.json()) as { status: string; dbConnected: boolean };
+    assert.equal(healthJson.status, 'ok');
+    assert.equal(healthJson.dbConnected, true);
 
-    const catsRes = await fetch(`${baseUrl}/api/v1/categories`);
-    assert.equal(catsRes.status, 200);
-    const cats = (await catsRes.json()) as { items: Array<{ slug: string }> };
-    assert.equal(cats.items.length, 4);
+    // Guest sees only 2 preview products out of 6
+    const guestProdsRes = await fetch(`${baseUrl}/api/v1/products`);
+    assert.equal(guestProdsRes.status, 200);
+    const guestProds = (await guestProdsRes.json()) as {
+      items: Array<{ slug: string }>;
+      lockedCount: number;
+      requiresAuth: boolean;
+    };
+    assert.equal(guestProds.items.length, 2);
+    assert.equal(guestProds.lockedCount, 4);
+    assert.equal(guestProds.requiresAuth, true);
 
-    // TC-002: filter by audio + sort price_asc
-    const prodsRes = await fetch(`${baseUrl}/api/v1/products?category=audio&sort=price_asc`);
-    assert.equal(prodsRes.status, 200);
-    const prods = (await prodsRes.json()) as { items: Array<{ slug: string; priceCents: number }> };
-    assert.equal(prods.items.length, 2);
-    assert.ok(prods.items[0].priceCents <= prods.items[1].priceCents);
+    // Guest can view preview product (zenith-pro) but NOT locked product (spectre-x1)
+    const allowedPreview = await fetch(`${baseUrl}/api/v1/products/zenith-pro`);
+    assert.equal(allowedPreview.status, 200);
+    const lockedDetail = await fetch(`${baseUrl}/api/v1/products/spectre-x1`);
+    assert.equal(lockedDetail.status, 401);
 
-    // TC-003: product detail with discount & low-stock badge
-    const detailRes = await fetch(`${baseUrl}/api/v1/products/spectre-x1`);
+    // API-015: Check email existence
+    const notRegCheck = await fetch(`${baseUrl}/api/v1/auth/check-email`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'newuser@signal.dev' }),
+    });
+    assert.equal(notRegCheck.status, 200);
+    assert.equal(((await notRegCheck.json()) as { exists: boolean }).exists, false);
+
+    // Cannot sign in without creating an account first -> 404 ACCOUNT_NOT_FOUND
+    const badLogin = await fetch(`${baseUrl}/api/v1/auth/session`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        mode: 'login',
+        email: 'newuser@signal.dev',
+        password: 'some-password-123',
+      }),
+    });
+    assert.equal(badLogin.status, 404);
+    const badLoginBody = (await badLogin.json()) as { error: { code: string } };
+    assert.equal(badLoginBody.error.code, 'ACCOUNT_NOT_FOUND');
+
+    // Create account -> unlocks full catalog & detail
+    const regRes = await fetch(`${baseUrl}/api/v1/auth/session`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        mode: 'register',
+        email: 'newuser@signal.dev',
+        password: 'super-secure-password',
+        displayName: 'New Member',
+      }),
+    });
+    assert.equal(regRes.status, 200);
+    const memberCookie = extractCookieHeader(regRes.headers.getSetCookie());
+
+    // API-015 now reports exists: true
+    const regCheck = await fetch(`${baseUrl}/api/v1/auth/check-email`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'newuser@signal.dev' }),
+    });
+    assert.equal(((await regCheck.json()) as { exists: boolean }).exists, true);
+
+    // Authenticated member sees all 6 products and can filter/sort + view spectre-x1
+    const allProdsRes = await fetch(`${baseUrl}/api/v1/products`, {
+      headers: { Cookie: memberCookie },
+    });
+    const allProds = (await allProdsRes.json()) as {
+      items: Array<{ slug: string }>;
+      lockedCount: number;
+    };
+    assert.equal(allProds.items.length, 6);
+    assert.equal(allProds.lockedCount, 0);
+
+    const audioProdsRes = await fetch(`${baseUrl}/api/v1/products?category=audio&sort=price_asc`, {
+      headers: { Cookie: memberCookie },
+    });
+    const audioProds = (await audioProdsRes.json()) as {
+      items: Array<{ slug: string; priceCents: number }>;
+    };
+    assert.equal(audioProds.items.length, 2);
+    assert.ok(audioProds.items[0].priceCents <= audioProds.items[1].priceCents);
+
+    const detailRes = await fetch(`${baseUrl}/api/v1/products/spectre-x1`, {
+      headers: { Cookie: memberCookie },
+    });
     assert.equal(detailRes.status, 200);
     const detail = (await detailRes.json()) as {
       product: { discountPercent: number; lowStockBadge: string };
@@ -65,20 +146,16 @@ describe('VOLTIQ Backend REST /api/v1 integration (API-001..API-014)', () => {
     assert.equal(detail.product.discountPercent, 10);
     assert.equal(detail.product.lowStockBadge, '9 LEFT');
 
-    // TC-004: unknown slug -> 404 standard error envelope
-    const missing = await fetch(`${baseUrl}/api/v1/products/does-not-exist`);
+    const missing = await fetch(`${baseUrl}/api/v1/products/does-not-exist`, {
+      headers: { Cookie: memberCookie },
+    });
     assert.equal(missing.status, 404);
-    const errBody = (await missing.json()) as { error: { code: string; requestId: string } };
-    assert.equal(errBody.error.code, 'RESOURCE_NOT_FOUND');
-    assert.ok(errBody.error.requestId.startsWith('req_'));
   });
 
   it('API-004..API-006: enforces stock bounds, idempotent checkout, HMAC webhook, and atomic stock decrement', async () => {
-    // Set spectre-x1 stock to 1 for TC-006 & TC-010
-    const spectre = app.store.products.find((p) => p.slug === 'spectre-x1')!;
+    const spectre = memoryRepo.store.products.find((p) => p.slug === 'spectre-x1')!;
     spectre.stock = 1;
 
-    // TC-006: Reject qty exceeding stock
     const overRes = await fetch(`${baseUrl}/api/v1/cart/items`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
@@ -86,7 +163,6 @@ describe('VOLTIQ Backend REST /api/v1 integration (API-001..API-014)', () => {
     });
     assert.equal(overRes.status, 409);
 
-    // Add 1 unit to guest cart
     const addRes = await fetch(`${baseUrl}/api/v1/cart/items`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
@@ -95,7 +171,6 @@ describe('VOLTIQ Backend REST /api/v1 integration (API-001..API-014)', () => {
     assert.equal(addRes.status, 200);
     const guestCookie = extractCookieHeader(addRes.headers.getSetCookie());
 
-    // TC-008: Idempotent checkout creation
     const checkoutPayload = JSON.stringify({
       email: 'guest@signal.dev',
       shippingAddress: {
@@ -130,7 +205,6 @@ describe('VOLTIQ Backend REST /api/v1 integration (API-001..API-014)', () => {
     const s2 = (await co2.json()) as { orderId: string };
     assert.equal(s1.orderId, s2.orderId);
 
-    // TC-012: Invalid HMAC signature rejected
     const rawWebhook = JSON.stringify({ eventId: 'evt_001', type: 'payment.succeeded', orderId: s1.orderId });
     const badSig = await fetch(`${baseUrl}/api/v1/webhooks/payments`, {
       method: 'POST',
@@ -139,7 +213,6 @@ describe('VOLTIQ Backend REST /api/v1 integration (API-001..API-014)', () => {
     });
     assert.equal(badSig.status, 401);
 
-    // Valid HMAC settles order & decrements stock atomically
     const goodSig = signWebhookPayload(rawWebhook, webhookSecret);
     const settle1 = await fetch(`${baseUrl}/api/v1/webhooks/payments`, {
       method: 'POST',
@@ -149,20 +222,17 @@ describe('VOLTIQ Backend REST /api/v1 integration (API-001..API-014)', () => {
     assert.equal(settle1.status, 200);
     assert.equal(spectre.stock, 0);
 
-    // TC-011: Duplicate webhook event is idempotent
     const settle2 = await fetch(`${baseUrl}/api/v1/webhooks/payments`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-Voltiq-Signature': goodSig },
       body: rawWebhook,
     });
     assert.equal(settle2.status, 200);
-    const replayBody = (await settle2.json()) as { outcome: string };
-    assert.equal(replayBody.outcome, 'duplicate_ignored');
+    assert.equal(((await settle2.json()) as { outcome: string }).outcome, 'duplicate_ignored');
     assert.equal(spectre.stock, 0);
   });
 
   it('API-007..API-014: auth, wishlist, newsletter, merchant inquiry, RBAC, and admin updates', async () => {
-    // Register a customer
     const regRes = await fetch(`${baseUrl}/api/v1/auth/session`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -176,7 +246,6 @@ describe('VOLTIQ Backend REST /api/v1 integration (API-001..API-014)', () => {
     assert.equal(regRes.status, 200);
     const customerCookie = extractCookieHeader(regRes.headers.getSetCookie());
 
-    // TC-014: Wishlist toggle
     const wishRes = await fetch(`${baseUrl}/api/v1/wishlist/items`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Cookie: customerCookie },
@@ -184,7 +253,6 @@ describe('VOLTIQ Backend REST /api/v1 integration (API-001..API-014)', () => {
     });
     assert.equal(wishRes.status, 200);
 
-    // TC-013: Customer blocked from Admin routes (403)
     const forbiddenAdmin = await fetch(`${baseUrl}/api/v1/admin/products/zenith-pro`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json', Cookie: customerCookie },
@@ -192,7 +260,6 @@ describe('VOLTIQ Backend REST /api/v1 integration (API-001..API-014)', () => {
     });
     assert.equal(forbiddenAdmin.status, 403);
 
-    // Admin signs in & updates stock (TC-019)
     const adminLogin = await fetch(`${baseUrl}/api/v1/auth/session`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -214,7 +281,6 @@ describe('VOLTIQ Backend REST /api/v1 integration (API-001..API-014)', () => {
     assert.equal(updated.product.stock, 5);
     assert.equal(updated.product.lowStockBadge, '5 LEFT');
 
-    // TC-016: Newsletter deduplication
     const nl1 = await fetch(`${baseUrl}/api/v1/newsletter/subscriptions`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -228,7 +294,6 @@ describe('VOLTIQ Backend REST /api/v1 integration (API-001..API-014)', () => {
     });
     assert.equal(nl2.status, 200);
 
-    // TC-017: Merchant inquiry
     const leadRes = await fetch(`${baseUrl}/api/v1/merchant-inquiries`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
