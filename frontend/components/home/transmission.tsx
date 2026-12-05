@@ -12,69 +12,47 @@ export default function Transmission() {
   }
 
   return (
-    <section id="transmission" className="py-16 border-t border-white/6" style={{ fontFamily: 'var(--font-body)' }}>
-      <div className="max-w-7xl mx-auto px-6">
-        {/* Card */}
-        <div className="relative overflow-hidden rounded-3xl border border-white/8 bg-[var(--color-surface)] px-8 py-16 md:px-16">
-          {/* PCB circuit board background pattern */}
-          <div
-            className="absolute inset-0 opacity-10"
-            aria-hidden="true"
-            style={{
-              backgroundImage: `
-                linear-gradient(rgba(0,240,255,0.3) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(0,240,255,0.3) 1px, transparent 1px)
-              `,
-              backgroundSize: '24px 24px',
-            }}
-          />
-          {/* Deep radial glow centre */}
-          <div
-            className="absolute inset-0 opacity-20"
-            aria-hidden="true"
-            style={{
-              background: 'radial-gradient(ellipse at 50% 50%, rgba(100,40,200,0.7), transparent 70%)',
-            }}
-          />
-
-          <div className="relative z-10 flex flex-col lg:flex-row items-center lg:items-start gap-10">
-            {/* Text */}
-            <div className="flex-1">
-              <p className="section-tracker mb-3">05 // TRANSMISSION</p>
+    <section id="transmission" className="py-20 bg-[#f3efe6]">
+      <div className="voltiq-container">
+        <div className="bg-[#141413] text-[#f3efe6] border border-[#141413] px-8 py-14 md:px-14 md:py-16">
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-10">
+            <div className="max-w-lg space-y-3">
+              <p className="font-mono text-xs tracking-[0.18em] uppercase text-[#d9381e] font-semibold">
+                05 — WEEKLY DISPATCH
+              </p>
               <h2
-                className="text-white font-bold mb-3 leading-tight"
-                style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(1.8rem, 4vw, 3rem)' }}
+                className="text-[#f3efe6] font-bold leading-tight tracking-tight"
+                style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(1.85rem, 3.6vw, 3rem)' }}
               >
-                Join the circuit.
+                First word on every limited run.
               </h2>
-              <p className="text-[var(--color-text-muted)] text-sm leading-relaxed max-w-sm">
-                Early drops, restock alerts and subscriber-only pricing. One email
-                a week, zero noise.
+              <p className="text-[#f3efe6]/75 text-base leading-relaxed">
+                Restock notices, engineering release notes, and subscriber-only pricing.
+                One dispatch per week.
               </p>
             </div>
 
-            {/* Form */}
-            <div className="w-full lg:w-auto lg:min-w-[460px]">
+            <div className="w-full lg:max-w-md shrink-0">
               {subscribed ? (
-                <div className="flex items-center gap-3 px-6 py-4 rounded-full bg-white/8 border border-white/12">
-                  <span style={{ color: 'var(--color-accent-cyan)' }}>✓</span>
-                  <p className="text-white text-sm font-semibold">You&apos;re on the list. Watch your inbox.</p>
+                <div className="flex items-center gap-3 px-6 py-4 bg-[#1f5c3e] border border-[#f3efe6]/20 text-[#fcfbf8]">
+                  <span className="font-mono font-bold">✓</span>
+                  <p className="text-base font-medium">You&apos;re subscribed. Watch your inbox.</p>
                 </div>
               ) : (
-                <form onSubmit={handleSubmit} className="flex items-center gap-3">
+                <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row items-stretch gap-3">
                   <input
                     id="newsletter-email"
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="you@signal.dev"
+                    placeholder="you@domain.com"
                     required
-                    className="flex-1 px-5 py-3.5 rounded-full bg-white/8 border border-white/12 text-white placeholder:text-white/30 text-sm outline-none focus:border-[var(--color-accent-cyan)] focus:ring-1 focus:ring-[var(--color-accent-cyan)]/30 transition-all"
+                    className="flex-1 px-4 py-3.5 bg-[#fcfbf8] text-[#141413] placeholder:text-[#78716c] text-base outline-none border border-[#fcfbf8]"
                   />
                   <button
                     id="newsletter-subscribe"
                     type="submit"
-                    className="px-6 py-3.5 rounded-full font-semibold text-sm text-[#050507] bg-gradient-to-r from-[#00f0ff] to-[#0099ff] hover:brightness-110 transition-all shadow-[0_0_20px_rgba(0,240,255,0.3)] shrink-0"
+                    className="px-7 py-3.5 bg-[#d9381e] hover:bg-[#b82b14] text-[#fcfbf8] font-mono text-sm font-semibold uppercase tracking-widest transition-colors shrink-0 cursor-pointer"
                   >
                     Subscribe
                   </button>
