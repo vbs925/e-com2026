@@ -18,45 +18,37 @@ const ACCOUNT_LINKS = [
   { label: 'Sign in', href: '/account' },
   { label: 'My orders', href: '/account' },
   { label: 'Wishlist', href: '/account' },
-  { label: 'Transmission drops', href: '/#transmission' },
+  { label: 'Weekly dispatch', href: '/#transmission' },
 ];
-
-function Logo() {
-  return (
-    <Link href="/" className="inline-flex items-center gap-2.5 group" aria-label="VOLTIQ Home">
-      <svg width="32" height="32" viewBox="0 0 36 36" fill="none" aria-hidden="true">
-        <rect width="36" height="36" rx="8" fill="#070709" />
-        <path d="M18 3.5L30 10.5V25.5L18 32.5L6 25.5V10.5L18 3.5Z" stroke="#00F0FF" strokeWidth="2.2" fill="none" />
-        <path d="M12 11L24 11L15 20H23L13 27" stroke="#C8FF00" strokeWidth="2.2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-      <span
-        className="text-white font-bold tracking-widest uppercase text-base group-hover:text-[var(--color-accent-cyan)] transition-colors"
-        style={{ fontFamily: 'var(--font-display)', letterSpacing: '0.15em' }}
-      >
-        VOLTIQ
-      </span>
-    </Link>
-  );
-}
 
 export default async function Footer() {
   'use cache';
   return (
-    <footer className="border-t border-white/8 bg-[var(--color-canvas)]" style={{ fontFamily: 'var(--font-body)' }}>
-      <div className="max-w-7xl mx-auto px-6 py-16">
+    <footer className="bg-[#141413] text-[#f3efe6] border-t border-[#141413]">
+      <div className="voltiq-container py-16">
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-10 lg:gap-12">
           {/* Brand */}
           <div className="space-y-4">
-            <Logo />
-            <p className="text-sm text-[var(--color-text-dim)] leading-relaxed max-w-xs">
-              Next-generation electronics, engineered to perfection. Curated gear
-              for people who demand more from their hardware.
+            <Link href="/" className="inline-flex items-center gap-3 group" aria-label="VOLTIQ Home">
+              <span className="w-9 h-9 bg-[#d9381e] text-[#fcfbf8] flex items-center justify-center font-mono text-sm font-semibold">
+                VQ
+              </span>
+              <span
+                className="text-[#f3efe6] font-bold tracking-[0.14em] uppercase text-lg"
+                style={{ fontFamily: 'var(--font-display)' }}
+              >
+                VOLTIQ
+              </span>
+            </Link>
+            <p className="text-base text-[#f3efe6]/70 leading-relaxed max-w-xs">
+              Industrial-grade audio, wearables, workstations, and imaging hardware.
+              Built to measurable tolerances.
             </p>
           </div>
 
           {/* Shop */}
           <div>
-            <h3 className="font-mono text-xs tracking-widest uppercase text-[var(--color-accent-cyan)] mb-5">
+            <h3 className="font-mono text-xs tracking-[0.18em] uppercase text-[#d9381e] mb-5">
               SHOP
             </h3>
             <ul className="space-y-3">
@@ -64,7 +56,7 @@ export default async function Footer() {
                 <li key={label}>
                   <Link
                     href={href}
-                    className="text-sm text-[var(--color-text-dim)] hover:text-white transition-colors"
+                    className="text-base text-[#f3efe6]/75 hover:text-[#f3efe6] transition-colors"
                   >
                     {label}
                   </Link>
@@ -75,7 +67,7 @@ export default async function Footer() {
 
           {/* Sell */}
           <div>
-            <h3 className="font-mono text-xs tracking-widest uppercase text-[var(--color-accent-cyan)] mb-5">
+            <h3 className="font-mono text-xs tracking-[0.18em] uppercase text-[#d9381e] mb-5">
               SELL
             </h3>
             <ul className="space-y-3">
@@ -83,7 +75,7 @@ export default async function Footer() {
                 <li key={label}>
                   <Link
                     href={href}
-                    className="text-sm text-[var(--color-text-dim)] hover:text-white transition-colors"
+                    className="text-base text-[#f3efe6]/75 hover:text-[#f3efe6] transition-colors"
                   >
                     {label}
                   </Link>
@@ -94,7 +86,7 @@ export default async function Footer() {
 
           {/* Account */}
           <div>
-            <h3 className="font-mono text-xs tracking-widest uppercase text-[var(--color-accent-cyan)] mb-5">
+            <h3 className="font-mono text-xs tracking-[0.18em] uppercase text-[#d9381e] mb-5">
               ACCOUNT
             </h3>
             <ul className="space-y-3">
@@ -102,7 +94,7 @@ export default async function Footer() {
                 <li key={label}>
                   <Link
                     href={href}
-                    className="text-sm text-[var(--color-text-dim)] hover:text-white transition-colors"
+                    className="text-base text-[#f3efe6]/75 hover:text-[#f3efe6] transition-colors"
                   >
                     {label}
                   </Link>
@@ -113,18 +105,18 @@ export default async function Footer() {
         </div>
 
         {/* Bottom bar */}
-        <div className="mt-16 pt-8 border-t border-white/8 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <p className="text-xs text-[var(--color-text-muted)]">
-            © {new Date().getFullYear()} VOLTIQ. All rights reserved.
+        <div className="mt-16 pt-8 border-t border-[#f3efe6]/15 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <p className="font-mono text-xs text-[#f3efe6]/60 uppercase tracking-wider">
+            © {new Date().getFullYear()} VOLTIQ HARDWARE LAB. ALL RIGHTS RESERVED.
           </p>
           <div className="flex items-center gap-6">
-            <Link href="/#trust-metrics" className="text-xs text-[var(--color-text-muted)] hover:text-white transition-colors">
+            <Link href="/#trust-metrics" className="text-sm text-[#f3efe6]/65 hover:text-[#f3efe6] transition-colors">
               2YR Warranty
             </Link>
-            <Link href="/#trust-metrics" className="text-xs text-[var(--color-text-muted)] hover:text-white transition-colors">
+            <Link href="/#trust-metrics" className="text-sm text-[#f3efe6]/65 hover:text-[#f3efe6] transition-colors">
               30D Returns
             </Link>
-            <Link href="/sell" className="text-xs text-[var(--color-text-muted)] hover:text-white transition-colors">
+            <Link href="/sell" className="text-sm text-[#f3efe6]/65 hover:text-[#f3efe6] transition-colors">
               Merchant Terms
             </Link>
           </div>

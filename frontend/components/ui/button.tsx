@@ -10,21 +10,18 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const base =
-  'inline-flex items-center justify-center gap-2 font-semibold rounded-full cursor-pointer transition-all duration-200 select-none';
+  'inline-flex items-center justify-center gap-2 font-mono uppercase tracking-wider font-semibold cursor-pointer transition-colors duration-150 select-none';
 
 const variants: Record<Variant, string> = {
-  primary:
-    'bg-gradient-to-r from-[#00f0ff] to-[#0066ff] text-[#050507] shadow-[0_0_24px_rgba(0,240,255,0.35)] hover:shadow-[0_0_40px_rgba(0,240,255,0.55)] hover:brightness-110 active:scale-[0.97]',
-  secondary:
-    'border border-white/20 text-white bg-white/5 hover:bg-white/10 hover:border-white/35 active:scale-[0.97]',
-  ghost:
-    'text-[var(--color-text-dim)] hover:text-white hover:bg-white/8 active:scale-[0.97]',
+  primary: 'bg-[#d9381e] text-[#fcfbf8] hover:bg-[#b82b14] border border-[#141413]',
+  secondary: 'border border-[#141413] text-[#141413] bg-[#fcfbf8] hover:bg-[#141413] hover:text-[#f3efe6]',
+  ghost: 'text-[#57534e] hover:text-[#141413] hover:bg-[#e7e1d4]',
 };
 
 const sizes: Record<Size, string> = {
-  sm: 'px-4 py-2 text-sm',
+  sm: 'px-4 py-2 text-xs',
   md: 'px-6 py-3 text-sm',
-  lg: 'px-8 py-4 text-base',
+  lg: 'px-8 py-4 text-sm',
 };
 
 export default function Button({

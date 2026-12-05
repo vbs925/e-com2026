@@ -10,13 +10,13 @@ interface BadgeProps {
 
 const variants: Record<BadgeVariant, string> = {
   discount:
-    'bg-[var(--color-accent-lime)] text-[#050507] font-bold text-xs px-2 py-1 rounded-md',
+    'bg-[#141413] text-[#f3efe6] font-mono font-semibold text-xs px-2.5 py-1 tracking-wider uppercase',
   stock:
-    'bg-[var(--color-accent-orange)] text-white font-bold text-xs px-2 py-1 rounded-md',
+    'bg-[#d9381e] text-[#fcfbf8] font-mono font-semibold text-xs px-2.5 py-1 tracking-wider uppercase',
   index:
-    'text-[var(--color-accent-cyan)] font-mono text-xs tracking-widest',
+    'text-[#d9381e] font-mono text-xs font-semibold tracking-widest uppercase',
   spec:
-    'bg-black/60 backdrop-blur-md border border-white/10 text-white text-xs px-3 py-1.5 rounded-full font-mono tracking-wider',
+    'bg-[#f3efe6] border border-[#141413] text-[#141413] text-xs px-3 py-1 font-mono tracking-wider uppercase',
 };
 
 export default function Badge({
@@ -25,7 +25,7 @@ export default function Badge({
   className = '',
 }: BadgeProps) {
   return (
-    <span className={`${variants[variant]} ${className}`}>
+    <span className={`inline-flex items-center ${variants[variant]} ${className}`}>
       {children}
     </span>
   );

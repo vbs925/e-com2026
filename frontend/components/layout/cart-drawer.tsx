@@ -25,58 +25,35 @@ export default function CartDrawer() {
 
   return (
     <>
-      {/* Backdrop */}
       {isOpen && (
         <div
           id="cart-backdrop"
-          className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-sm"
+          className="fixed inset-0 z-[60] bg-[#141413]/45 backdrop-blur-[2px]"
           onClick={closeCart}
           aria-hidden="true"
         />
       )}
 
-      {/* Drawer panel */}
       <aside
         id="cart-drawer"
         role="dialog"
         aria-modal="true"
         aria-hidden={!isOpen}
-        aria-label="Shopping cart"
-        className={`fixed top-0 right-0 z-[70] h-full w-full max-w-sm bg-[#0b0c10] border-l border-white/10 flex flex-col transition-transform duration-300 ease-out ${
+        aria-label="Shopping bag"
+        className={`fixed top-0 right-0 z-[70] h-full w-full max-w-md bg-[#fcfbf8] border-l border-[#141413] flex flex-col transition-transform duration-300 ease-out ${
           isOpen ? 'translate-x-0' : 'translate-x-full pointer-events-none'
         }`}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-5 border-b border-white/8">
-          <div className="flex items-center gap-3">
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="var(--color-accent-cyan)"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
-              <line x1="3" y1="6" x2="21" y2="6" />
-              <path d="M16 10a4 4 0 0 1-8 0" />
-            </svg>
-            <h2
-              className="font-mono text-sm tracking-widest uppercase text-white"
-              style={{ letterSpacing: '0.18em' }}
-            >
-              YOUR CART{' '}
-              <span className="text-[var(--color-text-muted)]">({totalItems})</span>
-            </h2>
-          </div>
+        <div className="flex items-center justify-between px-6 py-5 border-b border-[#141413] bg-[#f3efe6]">
+          <h2 className="font-mono text-sm font-semibold tracking-[0.16em] uppercase text-[#141413]">
+            YOUR BAG <span className="text-[#d9381e]">({totalItems})</span>
+          </h2>
           <button
             type="button"
             onClick={closeCart}
-            aria-label="Close cart"
-            className="w-8 h-8 rounded-full border border-white/12 flex items-center justify-center text-white/60 hover:text-white hover:border-white/30 transition-all text-sm cursor-pointer"
+            aria-label="Close bag"
+            className="w-9 h-9 border border-[#141413] bg-[#fcfbf8] hover:bg-[#141413] hover:text-[#fcfbf8] flex items-center justify-center text-[#141413] text-sm transition-colors cursor-pointer"
           >
             ✕
           </button>
@@ -86,78 +63,68 @@ export default function CartDrawer() {
         <div className="flex-1 overflow-y-auto">
           {items.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-full gap-5 px-8 text-center">
-              <svg
-                width="48"
-                height="48"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="rgba(255,255,255,0.2)"
-                strokeWidth="1.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
-                <line x1="3" y1="6" x2="21" y2="6" />
-                <path d="M16 10a4 4 0 0 1-8 0" />
-              </svg>
-              <p className="text-[var(--color-text-dim)] text-sm">
-                Your cart is empty.
+              <p className="font-mono text-xs tracking-widest uppercase text-[#57534e]">
+                BAG IS EMPTY
+              </p>
+              <p className="text-base text-[#57534e]">
+                Select hardware from the catalog to begin an order.
               </p>
               <Link
                 href="/catalog"
                 onClick={closeCart}
-                className="px-6 py-2.5 rounded-full bg-gradient-to-r from-[#00f0ff] to-[#0066ff] text-[#050507] font-semibold text-sm hover:brightness-110 transition-all"
+                className="px-7 py-3 bg-[#141413] text-[#f3efe6] hover:bg-[#d9381e] font-mono text-xs font-semibold uppercase tracking-widest transition-colors"
               >
-                Browse the catalog
+                Browse catalog →
               </Link>
             </div>
           ) : (
-            <ul className="divide-y divide-white/6">
+            <ul className="divide-y divide-[#141413]/15">
               {items.map(({ product, qty }) => {
                 const maxQty = Math.min(10, product.stock ?? 10);
                 return (
-                  <li key={product.slug} className="flex gap-4 px-6 py-4">
+                  <li key={product.slug} className="flex gap-4 px-6 py-5">
                     <Link
                       href={`/product/${product.slug}`}
                       onClick={closeCart}
-                      className="relative w-16 h-16 rounded-lg overflow-hidden bg-[#111318] shrink-0 border border-white/8"
+                      className="relative w-20 h-20 overflow-hidden bg-[#141413] border border-[#141413] shrink-0"
                     >
                       <Image
                         src={product.image}
                         alt={product.name}
                         fill
                         className="object-cover"
-                        sizes="64px"
+                        sizes="80px"
                       />
                     </Link>
                     <div className="flex-1 min-w-0">
                       <Link
                         href={`/product/${product.slug}`}
                         onClick={closeCart}
-                        className="block text-sm font-semibold text-white truncate hover:text-[var(--color-accent-cyan)] transition-colors"
+                        className="block text-base font-semibold text-[#141413] truncate hover:text-[#d9381e] transition-colors"
                       >
                         {product.name}
                       </Link>
-                      <p className="text-xs text-[var(--color-accent-lime)] font-mono mt-0.5">
+                      <p className="text-sm font-mono font-semibold text-[#141413] mt-0.5">
                         {formatPrice(product.price)}
                       </p>
-                      <div className="flex items-center gap-2 mt-2">
+                      <div className="flex items-center gap-2 mt-3">
                         <button
                           type="button"
                           aria-label={`Decrease quantity of ${product.name}`}
                           onClick={() => updateQty(product.slug, qty - 1)}
-                          className="w-6 h-6 rounded border border-white/15 text-white/70 hover:text-white hover:border-white/30 text-xs flex items-center justify-center transition-all cursor-pointer"
+                          className="w-7 h-7 border border-[#141413] text-[#141413] hover:bg-[#141413] hover:text-[#fcfbf8] text-sm flex items-center justify-center transition-colors cursor-pointer"
                         >
                           −
                         </button>
-                        <span className="text-sm text-white w-5 text-center font-mono">{qty}</span>
+                        <span className="text-sm font-mono font-semibold text-[#141413] w-6 text-center">
+                          {qty}
+                        </span>
                         <button
                           type="button"
                           disabled={qty >= maxQty}
                           aria-label={`Increase quantity of ${product.name}`}
                           onClick={() => updateQty(product.slug, Math.min(maxQty, qty + 1))}
-                          className="w-6 h-6 rounded border border-white/15 text-white/70 hover:text-white hover:border-white/30 text-xs flex items-center justify-center transition-all disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+                          className="w-7 h-7 border border-[#141413] text-[#141413] hover:bg-[#141413] hover:text-[#fcfbf8] text-sm flex items-center justify-center transition-colors disabled:opacity-35 cursor-pointer"
                         >
                           +
                         </button>
@@ -167,7 +134,7 @@ export default function CartDrawer() {
                       type="button"
                       aria-label={`Remove ${product.name}`}
                       onClick={() => removeItem(product.slug)}
-                      className="text-white/30 hover:text-white/80 text-sm transition-colors self-start mt-1 cursor-pointer"
+                      className="text-[#57534e] hover:text-[#d9381e] text-sm transition-colors self-start mt-1 cursor-pointer"
                     >
                       ✕
                     </button>
@@ -180,15 +147,12 @@ export default function CartDrawer() {
 
         {/* Footer */}
         {items.length > 0 && (
-          <div className="px-6 py-5 border-t border-white/8 space-y-4">
+          <div className="px-6 py-6 border-t border-[#141413] bg-[#f3efe6] space-y-4">
             <div className="flex items-center justify-between">
-              <span className="font-mono text-xs tracking-widest uppercase text-[var(--color-text-dim)]">
+              <span className="font-mono text-xs tracking-widest uppercase text-[#57534e]">
                 SUBTOTAL
               </span>
-              <span
-                className="text-lg font-bold"
-                style={{ color: 'var(--color-accent-lime)' }}
-              >
+              <span className="text-xl font-bold font-mono text-[#141413]">
                 {formatPrice(totalPrice)}
               </span>
             </div>
@@ -196,7 +160,7 @@ export default function CartDrawer() {
               id="checkout-button"
               href="/checkout"
               onClick={closeCart}
-              className="w-full py-3.5 rounded-full bg-gradient-to-r from-[#00f0ff] to-[#0066ff] text-[#050507] font-bold text-sm tracking-wide hover:brightness-110 transition-all shadow-[0_0_24px_rgba(0,240,255,0.3)] flex items-center justify-center gap-2"
+              className="w-full py-3.5 bg-[#d9381e] hover:bg-[#b82b14] text-[#fcfbf8] font-mono text-sm font-semibold uppercase tracking-widest transition-colors flex items-center justify-center gap-2"
             >
               Proceed to checkout <span aria-hidden="true">→</span>
             </Link>

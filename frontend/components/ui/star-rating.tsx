@@ -22,20 +22,17 @@ export default function StarRating({
           return (
             <span
               key={i}
-              style={{ color: filled || half ? '#ff5500' : 'rgba(255,255,255,0.2)' }}
+              style={{ color: filled || half ? '#d9381e' : 'rgba(20,20,19,0.2)' }}
             >
               {filled ? '★' : half ? '½' : '☆'}
             </span>
           );
         })}
       </div>
-      <span
-        className="font-mono text-xs text-[var(--color-text-muted)]"
-        style={{ letterSpacing: '0.05em' }}
-      >
+      <span className="font-mono text-xs sm:text-sm text-[#57534e]">
         {rating.toFixed(1)}
         {reviewCount != null && (
-          <> · {reviewCount.toLocaleString()} reviews</>
+          <> ({reviewCount.toLocaleString()})</>
         )}
       </span>
     </div>

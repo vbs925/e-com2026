@@ -1,52 +1,44 @@
 @import "tailwindcss";
 
-/* ─── Design tokens ─────────────────────────────────────────────── */
+/* ─── VOLTIQ Swiss-Industrial Editorial Design Tokens ───────────── */
 :root {
-  --color-canvas:        #050507;
-  --color-surface:       #0b0c10;
-  --color-surface-2:     #111318;
-  --color-border:        rgba(255, 255, 255, 0.08);
-  --color-border-hover:  rgba(255, 255, 255, 0.18);
-  --color-accent-cyan:   #00f0ff;
-  --color-accent-lime:   #c8ff00;
-  --color-accent-orange: #ff5500;
-  --color-text-primary:  #ffffff;
-  --color-text-muted:    #64748b;
-  --color-text-dim:      #94a3b8;
+  --color-canvas:        #f3efe6; /* Warm architectural alabaster paper */
+  --color-surface:       #fcfbf8; /* Crisp gallery card surface */
+  --color-surface-2:     #e7e1d4; /* Tactile stone secondary surface */
+  --color-ink:           #141413; /* Primary deep carbon ink */
+  --color-ink-muted:     #57534e; /* Secondary warm graphite */
+  --color-ink-subtle:    #78716c; /* Tertiary caption ink */
+  --color-border:        rgba(20, 20, 19, 0.14);
+  --color-border-strong: #141413;
+  --color-accent:        #d9381e; /* Signal vermilion (Braun / industrial red-orange) */
+  --color-accent-hover:  #b82b14;
+  --color-forest:        #1f5c3e; /* Technical olive-green (verified / unlocked) */
+  --color-ochre:         #b45309; /* Warm amber-ochre (stars / scarcity) */
 }
 
 @theme inline {
-  --font-display: var(--font-display), 'Unbounded', sans-serif;
-  --font-sans:    var(--font-body), 'Plus Jakarta Sans', sans-serif;
-  --font-mono:    var(--font-mono), 'JetBrains Mono', monospace;
+  --font-display: var(--font-display), 'Space Grotesk', sans-serif;
+  --font-sans:    var(--font-body), 'DM Sans', sans-serif;
+  --font-mono:    var(--font-mono), 'IBM Plex Mono', monospace;
 }
 
-/* ─── Base layout & background ──────────────────────────────────── */
+/* ─── Base layout & typography ──────────────────────────────────── */
 @layer base {
   html {
     scroll-behavior: smooth;
     background-color: var(--color-canvas);
-    color-scheme: dark;
+    color-scheme: light;
   }
 
   body {
     background-color: var(--color-canvas);
-    color: var(--color-text-primary);
-    font-family: var(--font-body), 'Plus Jakarta Sans', sans-serif;
+    color: var(--color-ink);
+    font-family: var(--font-body), 'DM Sans', sans-serif;
+    font-size: 16px;
+    line-height: 1.6;
     min-height: 100vh;
     overflow-x: hidden;
-
-    /* Blueprint grid */
-    background-image:
-      linear-gradient(rgba(0, 240, 255, 0.035) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(0, 240, 255, 0.035) 1px, transparent 1px);
-    background-size: 40px 40px;
-  }
-
-  /* Ensure main sections & footer sit above the ambient edge glow without overriding fixed headers */
-  main, footer, [data-above-glow] {
-    position: relative;
-    z-index: 1;
+    -webkit-font-smoothing: antialiased;
   }
 
   a:focus-visible,
@@ -54,66 +46,57 @@
   input:focus-visible,
   select:focus-visible,
   textarea:focus-visible {
-    outline: 2px solid var(--color-accent-cyan);
+    outline: 2px solid var(--color-accent);
     outline-offset: 2px;
   }
 }
 
-/* Edge ambient glow */
-body::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  background:
-    radial-gradient(ellipse at 0% 50%, rgba(20, 50, 200, 0.2), transparent 52%),
-    radial-gradient(ellipse at 100% 50%, rgba(20, 50, 200, 0.2), transparent 52%);
-}
+/* ─── Typography & layout utilities ─────────────────────────────── */
+.font-display { font-family: var(--font-display), 'Space Grotesk', sans-serif; }
+.font-body    { font-family: var(--font-body), 'DM Sans', sans-serif; }
+.font-mono    { font-family: var(--font-mono), 'IBM Plex Mono', monospace; }
 
-/* ─── Typography utilities ──────────────────────────────────────── */
-.font-display { font-family: var(--font-display), 'Unbounded', sans-serif; }
-.font-body    { font-family: var(--font-body), 'Plus Jakarta Sans', sans-serif; }
-.font-mono    { font-family: var(--font-mono), 'JetBrains Mono', monospace; }
-
-/* Outline / wireframe text effect */
-.text-outline {
-  color: transparent;
-  -webkit-text-stroke: 1.5px rgba(255, 255, 255, 0.85);
-}
-
-/* Section tracker  "01 // DISCIPLINES" */
+/* Technical section index label: "01 — DISCIPLINES" */
 .section-tracker {
-  font-family: var(--font-mono), 'JetBrains Mono', monospace;
-  font-size: 0.75rem;
-  letter-spacing: 0.18em;
+  font-family: var(--font-mono), 'IBM Plex Mono', monospace;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--color-accent-cyan);
+  color: var(--color-accent);
+}
+
+/* Unified horizontal alignment rails across every section & page */
+.voltiq-container {
+  width: 100%;
+  max-width: 82rem;
+  margin-inline: auto;
+  padding-inline: 1.5rem;
+}
+@media (min-width: 640px) {
+  .voltiq-container {
+    padding-inline: 2rem;
+  }
+}
+@media (min-width: 1024px) {
+  .voltiq-container {
+    padding-inline: 3rem;
+  }
+}
+
+/* Tactile industrial card offset shadow */
+.card-industrial {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+.card-industrial:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 5px 5px 0 0 var(--color-ink);
 }
 
 /* ─── Scrollbar ─────────────────────────────────────────────────── */
-::-webkit-scrollbar        { width: 6px; }
+::-webkit-scrollbar        { width: 8px; }
 ::-webkit-scrollbar-track  { background: var(--color-canvas); }
-::-webkit-scrollbar-thumb  { background: rgba(255, 255, 255, 0.12); border-radius: 3px; }
-::-webkit-scrollbar-thumb:hover { background: rgba(0, 240, 255, 0.35); }
-
-/* ─── Animations ────────────────────────────────────────────────── */
-@keyframes fade-up {
-  from { opacity: 0; transform: translateY(24px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-@keyframes slide-in-right {
-  from { transform: translateX(100%); }
-  to   { transform: translateX(0); }
-}
-@keyframes slide-out-right {
-  from { transform: translateX(0); }
-  to   { transform: translateX(100%); }
-}
-
-.animate-fade-up {
-  animation: fade-up 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-.animate-slide-in-right {
-  animation: slide-in-right 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
+::-webkit-scrollbar-thumb  { background: rgba(20, 20, 19, 0.25); }
+::-webkit-scrollbar-thumb:hover { background: var(--color-ink); }

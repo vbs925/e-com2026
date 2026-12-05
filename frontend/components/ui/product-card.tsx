@@ -23,9 +23,9 @@ export default function ProductCard({ product }: ProductCardProps) {
   const outOfStock = product.stock === 0;
 
   return (
-    <article className="group relative flex flex-col bg-[var(--color-surface)] border border-[var(--color-border)] rounded-2xl overflow-hidden transition-all duration-300 hover:border-white/20 hover:shadow-[0_0_40px_rgba(0,240,255,0.08)] hover:-translate-y-1">
-      {/* Image area */}
-      <div className="relative aspect-square overflow-hidden bg-[#0a0b0f]">
+    <article className="card-industrial group relative flex flex-col overflow-hidden">
+      {/* Gallery image frame */}
+      <div className="relative aspect-square overflow-hidden bg-[#141413] border-b border-[#141413]">
         <Link
           href={`/product/${product.slug}`}
           className="block relative w-full h-full"
@@ -40,17 +40,15 @@ export default function ProductCard({ product }: ProductCardProps) {
           />
         </Link>
 
-        {/* Top-left: discount badge */}
         {discount && (
           <div className="absolute top-3 left-3 z-10 pointer-events-none">
             <Badge variant="discount">-{discount}%</Badge>
           </div>
         )}
 
-        {/* Top-right: stock badge */}
         {outOfStock ? (
           <div className="absolute top-3 right-3 z-10 pointer-events-none">
-            <Badge variant="spec">OUT OF STOCK</Badge>
+            <Badge variant="spec">SOLD OUT</Badge>
           </div>
         ) : (
           product.stock != null &&
@@ -61,16 +59,13 @@ export default function ProductCard({ product }: ProductCardProps) {
           )
         )}
 
-        {/* Bottom-right: wishlist */}
         <button
           type="button"
           onClick={() => setWishlisted((prev) => !prev)}
           aria-pressed={wishlisted}
           aria-label={wishlisted ? `Remove ${product.name} from wishlist` : `Wishlist ${product.name}`}
-          className={`absolute bottom-3 right-3 z-10 w-8 h-8 rounded-full bg-black/60 backdrop-blur-sm border flex items-center justify-center transition-all cursor-pointer ${
-            wishlisted
-              ? 'border-[var(--color-accent-orange)]/60 text-[var(--color-accent-orange)]'
-              : 'border-white/12 text-white/60 hover:text-[var(--color-accent-orange)] hover:border-white/30'
+          className={`absolute bottom-3 right-3 z-10 w-9 h-9 bg-[#fcfbf8] border border-[#141413] flex items-center justify-center text-base transition-colors cursor-pointer ${
+            wishlisted ? 'text-[#d9381e]' : 'text-[#57534e] hover:text-[#d9381e]'
           }`}
         >
           {wishlisted ? '♥' : '♡'}
@@ -80,11 +75,14 @@ export default function ProductCard({ product }: ProductCardProps) {
       {/* Content */}
       <div className="flex flex-col flex-1 p-5 gap-3">
         <div>
-          <p className="font-mono text-[11px] tracking-widest uppercase text-[var(--color-accent-cyan)] mb-1">
+          <p className="font-mono text-xs tracking-widest uppercase text-[#d9381e] mb-1">
             {product.category}
           </p>
           <Link href={`/product/${product.slug}`} className="block">
-            <h3 className="font-semibold text-white leading-snug group-hover:text-[var(--color-accent-cyan)] transition-colors">
+            <h3
+              className="text-lg font-bold text-[#141413] leading-snug group-hover:text-[#d9381e] transition-colors"
+              style={{ fontFamily: 'var(--font-display)' }}
+            >
               {product.name}
             </h3>
           </Link>
@@ -92,16 +90,13 @@ export default function ProductCard({ product }: ProductCardProps) {
 
         <StarRating rating={product.rating} reviewCount={product.reviewCount} size="sm" />
 
-        <div className="flex items-center justify-between mt-auto pt-3 border-t border-white/6">
+        <div className="flex items-center justify-between mt-auto pt-4 border-t border-[#141413]/15">
           <div>
-            <p
-              className="text-lg font-bold"
-              style={{ color: 'var(--color-accent-lime)' }}
-            >
+            <p className="text-xl font-bold font-mono text-[#141413]">
               {formatPrice(product.price)}
             </p>
             {product.originalPrice && (
-              <p className="text-xs text-[var(--color-text-muted)] line-through">
+              <p className="text-xs text-[#78716c] line-through font-mono">
                 {formatPrice(product.originalPrice)}
               </p>
             )}
@@ -109,11 +104,11 @@ export default function ProductCard({ product }: ProductCardProps) {
           <button
             type="button"
             disabled={outOfStock}
-            aria-label={`Add ${product.name} to cart`}
+            aria-label={`Add ${product.name} to bag`}
             onClick={() => addItem(product)}
-            className="w-9 h-9 rounded-full bg-[var(--color-accent-cyan)] flex items-center justify-center text-[#050507] font-bold text-lg hover:brightness-110 hover:shadow-[0_0_16px_rgba(0,240,255,0.5)] transition-all active:scale-90 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+            className="h-10 px-4 bg-[#141413] text-[#f3efe6] hover:bg-[#d9381e] font-mono text-xs font-semibold uppercase tracking-wider transition-colors disabled:opacity-35 cursor-pointer"
           >
-            +
+            + Add
           </button>
         </div>
       </div>

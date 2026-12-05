@@ -4,53 +4,44 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useCart } from '../../hooks/use-cart';
+import { useAuth } from '../../hooks/use-auth';
 
 const NAV_LINKS = [
-  { href: '/', label: 'HOME' },
-  { href: '/catalog', label: 'CATALOG' },
-  { href: '/sell', label: 'SELL' },
+  { href: '/', label: 'Home' },
+  { href: '/catalog', label: 'Catalog' },
+  { href: '/sell', label: 'Sell' },
 ];
 
-// ─── VOLTIQ Logo SVG ────────────────────────────────────────────────────────
 function Logo({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <Link
       href="/"
       onClick={onNavigate}
-      className="flex items-center gap-2.5 group"
+      className="flex items-center gap-3 group"
       aria-label="VOLTIQ Home"
     >
-      <svg width="36" height="36" viewBox="0 0 36 36" fill="none" aria-hidden="true">
-        <rect width="36" height="36" rx="8" fill="#070709" />
-        <path
-          d="M18 3.5L30 10.5V25.5L18 32.5L6 25.5V10.5L18 3.5Z"
-          stroke="#00F0FF"
-          strokeWidth="2.2"
-          fill="none"
-        />
-        <path
-          d="M12 11L24 11L15 20H23L13 27"
-          stroke="#C8FF00"
-          strokeWidth="2.2"
-          fill="none"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
-      <span
-        className="text-white font-bold text-lg tracking-widest uppercase group-hover:text-[var(--color-accent-cyan)] transition-colors"
-        style={{ fontFamily: 'var(--font-display)', letterSpacing: '0.15em' }}
-      >
-        VOLTIQ
+      <span className="w-9 h-9 bg-[#141413] text-[#f3efe6] flex items-center justify-center font-mono text-sm font-semibold tracking-tight group-hover:bg-[#d9381e] transition-colors">
+        VQ
       </span>
+      <div className="flex flex-col leading-none">
+        <span
+          className="text-[#141413] font-bold text-lg tracking-[0.14em] uppercase"
+          style={{ fontFamily: 'var(--font-display)' }}
+        >
+          VOLTIQ
+        </span>
+        <span className="font-mono text-[10px] tracking-[0.18em] uppercase text-[#57534e]">
+          HARDWARE LAB
+        </span>
+      </div>
     </Link>
   );
 }
 
-// ─── Navbar ─────────────────────────────────────────────────────────────────
 export default function Navbar() {
   const pathname = usePathname();
   const { totalItems, openCart } = useCart();
+  const { user, signOut } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   useEffect(() => {
@@ -67,114 +58,125 @@ export default function Navbar() {
   }
 
   return (
-    <header
-      className="fixed top-0 left-0 right-0 z-50"
-      style={{ fontFamily: 'var(--font-body)' }}
-    >
-      {/* Glass bar */}
-      <div className="relative h-16 bg-[#050507]/85 backdrop-blur-xl border-b border-white/8">
-        <div className="max-w-7xl mx-auto h-full px-6 flex items-center justify-between">
-          {/* Logo */}
-          <Logo onNavigate={() => setMobileOpen(false)} />
+    <header className="sticky top-0 left-0 right-0 z-50 bg-[#f3efe6]/95 backdrop-blur-sm border-b border-[#141413]">
+      <div className="voltiq-container h-20 flex items-center justify-between gap-6">
+        <Logo onNavigate={() => setMobileOpen(false)} />
 
-          {/* Desktop nav links */}
-          <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-8">
-            {NAV_LINKS.map(({ href, label }) => {
-              const active = isActive(href);
-              return (
-                <Link
-                  key={href}
-                  href={href}
-                  aria-current={active ? 'page' : undefined}
-                  className={`relative py-1 font-mono text-xs tracking-[0.2em] transition-colors ${
-                    active
-                      ? 'text-[var(--color-accent-cyan)]'
-                      : 'text-[var(--color-text-dim)] hover:text-white'
-                  }`}
-                >
-                  {label}
-                  {active && (
-                    <span
-                      className="absolute left-0 right-0 -bottom-1 h-[2px] rounded-full bg-[var(--color-accent-cyan)] shadow-[0_0_8px_rgba(0,240,255,0.8)]"
-                      aria-hidden="true"
-                    />
-                  )}
-                </Link>
-              );
-            })}
-          </nav>
-
-          {/* Actions */}
-          <div className="flex items-center gap-3">
-            {/* Cart */}
-            <button
-              id="cart-button"
-              type="button"
-              onClick={openCart}
-              aria-label={`Open cart (${totalItems} items)`}
-              className="relative w-10 h-10 rounded-full border border-white/12 flex items-center justify-center text-white/75 hover:text-white hover:border-[var(--color-accent-cyan)]/50 hover:bg-white/5 transition-all cursor-pointer"
-            >
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
+        {/* Desktop nav */}
+        <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-10">
+          {NAV_LINKS.map(({ href, label }) => {
+            const active = isActive(href);
+            return (
+              <Link
+                key={href}
+                href={href}
+                aria-current={active ? 'page' : undefined}
+                className={`relative py-1.5 font-mono text-sm uppercase tracking-[0.14em] transition-colors ${
+                  active
+                    ? 'text-[#d9381e] font-semibold'
+                    : 'text-[#57534e] hover:text-[#141413]'
+                }`}
               >
-                <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
-                <line x1="3" y1="6" x2="21" y2="6" />
-                <path d="M16 10a4 4 0 0 1-8 0" />
-              </svg>
-              {totalItems > 0 && (
-                <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--color-accent-cyan)] text-[#050507] text-[10px] font-bold flex items-center justify-center">
-                  {totalItems}
-                </span>
-              )}
-            </button>
+                {label}
+                {active && (
+                  <span
+                    className="absolute left-0 right-0 -bottom-1 h-[2px] bg-[#d9381e]"
+                    aria-hidden="true"
+                  />
+                )}
+              </Link>
+            );
+          })}
+        </nav>
 
-            {/* Sign in */}
+        {/* Actions */}
+        <div className="flex items-center gap-3">
+          {/* Cart button */}
+          <button
+            id="cart-button"
+            type="button"
+            onClick={openCart}
+            aria-label={`Open cart (${totalItems} items)`}
+            className="relative h-11 px-4 border border-[#141413] bg-[#fcfbf8] hover:bg-[#141413] hover:text-[#f3efe6] text-[#141413] flex items-center gap-2 font-mono text-xs uppercase tracking-wider transition-colors cursor-pointer"
+          >
+            <svg
+              width="17"
+              height="17"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
+              <line x1="3" y1="6" x2="21" y2="6" />
+              <path d="M16 10a4 4 0 0 1-8 0" />
+            </svg>
+            <span className="hidden sm:inline">Bag</span>
+            <span className="inline-flex items-center justify-center min-w-[22px] h-[22px] px-1 bg-[#d9381e] text-[#fcfbf8] text-xs font-semibold">
+              {totalItems}
+            </span>
+          </button>
+
+          {/* Account / Sign in */}
+          {user ? (
+            <div className="hidden sm:flex items-center gap-2">
+              <Link
+                href="/account"
+                className="h-11 px-4 border border-[#141413] bg-[#e7e1d4] hover:bg-[#141413] hover:text-[#fcfbf8] text-[#141413] inline-flex items-center gap-2 font-mono text-xs uppercase tracking-wider transition-colors"
+              >
+                <span className="w-2 h-2 bg-[#1f5c3e]" aria-hidden="true" />
+                {user.displayName}
+              </Link>
+              <button
+                type="button"
+                onClick={() => void signOut()}
+                className="h-11 px-3.5 border border-[#141413]/30 hover:border-[#141413] text-[#57534e] hover:text-[#141413] font-mono text-xs uppercase tracking-wider transition-colors cursor-pointer"
+              >
+                Sign out
+              </button>
+            </div>
+          ) : (
             <Link
               id="sign-in-button"
               href="/account"
-              className="hidden sm:inline-flex items-center px-5 py-2 rounded-full text-sm font-semibold text-[#050507] bg-gradient-to-r from-[#00f0ff] to-[#0099ff] hover:brightness-110 transition-all shadow-[0_0_16px_rgba(0,240,255,0.3)]"
+              className="hidden sm:inline-flex items-center h-11 px-6 bg-[#141413] text-[#f3efe6] hover:bg-[#d9381e] font-mono text-xs font-semibold uppercase tracking-[0.14em] transition-colors"
             >
               Sign in
             </Link>
+          )}
 
-            {/* Mobile menu toggle */}
-            <button
-              type="button"
-              onClick={() => setMobileOpen((prev) => !prev)}
-              aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
-              aria-expanded={mobileOpen}
-              className="md:hidden w-10 h-10 rounded-full border border-white/12 flex items-center justify-center text-white/75 hover:text-white hover:border-white/30 transition-all cursor-pointer"
-            >
-              {mobileOpen ? (
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                  <line x1="18" y1="6" x2="6" y2="18" />
-                  <line x1="6" y1="6" x2="18" y2="18" />
-                </svg>
-              ) : (
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                  <line x1="4" y1="7" x2="20" y2="7" />
-                  <line x1="4" y1="12" x2="20" y2="12" />
-                  <line x1="4" y1="17" x2="20" y2="17" />
-                </svg>
-              )}
-            </button>
-          </div>
+          {/* Mobile menu toggle */}
+          <button
+            type="button"
+            onClick={() => setMobileOpen((prev) => !prev)}
+            aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={mobileOpen}
+            className="md:hidden w-11 h-11 border border-[#141413] bg-[#fcfbf8] flex items-center justify-center text-[#141413] cursor-pointer"
+          >
+            {mobileOpen ? (
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <line x1="18" y1="6" x2="6" y2="18" />
+                <line x1="6" y1="6" x2="18" y2="18" />
+              </svg>
+            ) : (
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <line x1="4" y1="7" x2="20" y2="7" />
+                <line x1="4" y1="12" x2="20" y2="12" />
+                <line x1="4" y1="17" x2="20" y2="17" />
+              </svg>
+            )}
+          </button>
         </div>
       </div>
 
-      {/* Mobile navigation dropdown */}
+      {/* Mobile menu */}
       {mobileOpen && (
         <nav
           aria-label="Mobile navigation"
-          className="md:hidden bg-[#08090d]/95 backdrop-blur-xl border-b border-white/10 px-6 py-5 space-y-2"
+          className="md:hidden bg-[#fcfbf8] border-t border-[#141413] px-6 py-5 space-y-2"
         >
           {NAV_LINKS.map(({ href, label }) => {
             const active = isActive(href);
@@ -184,24 +186,46 @@ export default function Navbar() {
                 href={href}
                 onClick={() => setMobileOpen(false)}
                 aria-current={active ? 'page' : undefined}
-                className={`block py-2.5 px-3 rounded-xl font-mono text-xs tracking-[0.2em] transition-colors ${
+                className={`block py-3 px-4 font-mono text-sm uppercase tracking-wider border ${
                   active
-                    ? 'bg-[var(--color-accent-cyan)]/10 text-[var(--color-accent-cyan)] border border-[var(--color-accent-cyan)]/25'
-                    : 'text-white/75 hover:text-white hover:bg-white/5'
+                    ? 'border-[#141413] bg-[#141413] text-[#f3efe6]'
+                    : 'border-transparent text-[#141413] hover:bg-[#e7e1d4]'
                 }`}
               >
                 {label}
               </Link>
             );
           })}
-          <div className="pt-3 border-t border-white/8">
-            <Link
-              href="/account"
-              onClick={() => setMobileOpen(false)}
-              className="w-full inline-flex items-center justify-center px-5 py-2.5 rounded-full text-sm font-semibold text-[#050507] bg-gradient-to-r from-[#00f0ff] to-[#0099ff]"
-            >
-              Sign in
-            </Link>
+          <div className="pt-3 border-t border-[#141413]/15">
+            {user ? (
+              <div className="flex gap-2">
+                <Link
+                  href="/account"
+                  onClick={() => setMobileOpen(false)}
+                  className="flex-1 text-center py-3 px-4 border border-[#141413] bg-[#e7e1d4] font-mono text-xs uppercase text-[#141413]"
+                >
+                  {user.displayName}
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileOpen(false);
+                    void signOut();
+                  }}
+                  className="py-3 px-4 border border-[#141413] font-mono text-xs uppercase text-[#141413] cursor-pointer"
+                >
+                  Sign out
+                </button>
+              </div>
+            ) : (
+              <Link
+                href="/account"
+                onClick={() => setMobileOpen(false)}
+                className="block text-center py-3 px-5 bg-[#141413] text-[#f3efe6] font-mono text-xs uppercase tracking-widest"
+              >
+                Sign in
+              </Link>
+            )}
           </div>
         </nav>
       )}

@@ -5,15 +5,11 @@ interface SpecRowProps {
 
 export default function SpecRow({ label, value }: SpecRowProps) {
   return (
-    <div className="flex items-baseline justify-between gap-4 py-4 border-b border-white/8">
-      <span
-        className="font-mono text-xs tracking-widest uppercase text-[var(--color-text-muted)] shrink-0"
-      >
+    <div className="flex items-baseline justify-between gap-6 py-3.5 border-b border-[#141413]/15">
+      <span className="font-mono text-xs sm:text-sm tracking-wider uppercase text-[#57534e] shrink-0">
         {label}
       </span>
-      <span
-        className="font-mono text-sm text-right text-white/80 tracking-wide"
-      >
+      <span className="font-mono text-sm sm:text-base text-right text-[#141413] font-medium">
         {value}
       </span>
     </div>
