@@ -1,19 +1,75 @@
 'use client';
 
 import { useState, useMemo } from 'react';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { products } from '../../data/products';
 import { categories } from '../../data/categories';
-import { CategorySlug } from '../../types';
+import { CategorySlug, Product } from '../../types';
+import { useAuth } from '../../hooks/use-auth';
+import { GUEST_PREVIEW_SLUGS } from '../../lib/api';
 import ProductCard from '../ui/product-card';
 
 type SortOption = 'featured' | 'price_asc' | 'price_desc' | 'rating_desc';
 
 const VALID_CATEGORIES = new Set<string>(categories.map((c) => c.slug));
 
+function LockedProductCard({ product }: { product: Product }) {
+  return (
+    <Link
+      href={`/account?next=${encodeURIComponent(`/product/${product.slug}`)}`}
+      className="card-industrial group relative flex flex-col justify-between bg-[#e7e1d4] min-h-[380px] p-6"
+    >
+      <div className="flex items-center justify-between gap-2 pb-4 border-b border-[#141413]/15">
+        <span className="font-mono text-xs tracking-widest uppercase text-[#d9381e] font-semibold">
+          {product.category}
+        </span>
+        <span className="px-2.5 py-1 bg-[#141413] text-[#f3efe6] font-mono text-[11px] tracking-wider uppercase font-semibold">
+          LOCKED
+        </span>
+      </div>
+
+      <div className="my-auto py-8 text-center space-y-4">
+        <div className="w-12 h-12 mx-auto bg-[#fcfbf8] border border-[#141413] flex items-center justify-center text-[#141413] group-hover:bg-[#d9381e] group-hover:text-[#fcfbf8] group-hover:border-[#d9381e] transition-colors">
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+            <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+          </svg>
+        </div>
+        <h3
+          className="font-bold text-[#141413] text-xl leading-snug"
+          style={{ fontFamily: 'var(--font-display)' }}
+        >
+          {product.name}
+        </h3>
+        <p className="text-sm text-[#57534e] max-w-[230px] mx-auto leading-relaxed">
+          Sign in or create a free VOLTIQ account to view pricing, full spec sheets, and live stock.
+        </p>
+      </div>
+
+      <div className="pt-4 border-t border-[#141413]/15 text-center">
+        <span className="font-mono text-xs font-semibold tracking-widest uppercase text-[#141413] group-hover:text-[#d9381e] transition-colors">
+          Unlock hardware →
+        </span>
+      </div>
+    </Link>
+  );
+}
+
 export default function CatalogClient() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { user, loading } = useAuth();
   const initialParam = searchParams.get('category');
   const activeCategory: CategorySlug | 'all' =
     initialParam && VALID_CATEGORIES.has(initialParam)
@@ -52,11 +108,37 @@ export default function CatalogClient() {
     });
   }, [activeCategory, query, sort]);
 
+  const unlockedProducts = user
+    ? filtered
+    : filtered.filter((p) => GUEST_PREVIEW_SLUGS.has(p.slug));
+  const lockedProducts = user
+    ? []
+    : filtered.filter((p) => !GUEST_PREVIEW_SLUGS.has(p.slug));
+
   return (
     <div className="space-y-10">
+      {/* Guest preview notice */}
+      {!loading && !user && (
+        <div className="bg-[#fcfbf8] border border-[#141413] p-6 sm:p-7 flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="space-y-1.5">
+            <p className="font-mono text-xs sm:text-sm font-semibold tracking-widest uppercase text-[#d9381e]">
+              {`GUEST PREVIEW — ${GUEST_PREVIEW_SLUGS.size} OF ${products.length} UNITS UNLOCKED`}
+            </p>
+            <p className="text-base text-[#57534e] leading-relaxed">
+              Sign in or create an account to view all hardware drops, technical spec sheets, and pricing.
+            </p>
+          </div>
+          <Link
+            href="/account?next=/catalog"
+            className="shrink-0 inline-flex items-center justify-center px-6 py-3.5 bg-[#d9381e] text-[#fcfbf8] hover:bg-[#b82b14] font-semibold text-sm tracking-wide transition-colors"
+          >
+            Sign in / Create account →
+          </Link>
+        </div>
+      )}
+
       {/* Filter & search controls */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b border-white/8">
-        {/* Discipline tabs */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5 pb-6 border-b border-[#141413]/20">
         <div
           role="tablist"
           aria-label="Filter by discipline"
@@ -67,10 +149,10 @@ export default function CatalogClient() {
             role="tab"
             aria-selected={activeCategory === 'all'}
             onClick={() => selectCategory('all')}
-            className={`px-4 py-2 rounded-full font-mono text-xs tracking-widest uppercase transition-all cursor-pointer ${
+            className={`px-4 py-2.5 border font-mono text-xs tracking-wider uppercase transition-colors cursor-pointer ${
               activeCategory === 'all'
-                ? 'bg-[var(--color-accent-cyan)] text-[#050507] font-bold shadow-[0_0_20px_rgba(0,240,255,0.35)]'
-                : 'bg-[var(--color-surface)] border border-white/10 text-[var(--color-text-dim)] hover:text-white hover:border-white/25'
+                ? 'bg-[#141413] text-[#f3efe6] border-[#141413] font-semibold'
+                : 'bg-[#fcfbf8] border-[#141413]/30 text-[#141413] hover:border-[#141413]'
             }`}
           >
             All ({products.length})
@@ -84,10 +166,10 @@ export default function CatalogClient() {
                 role="tab"
                 aria-selected={selected}
                 onClick={() => selectCategory(cat.slug)}
-                className={`px-4 py-2 rounded-full font-mono text-xs tracking-widest uppercase transition-all cursor-pointer ${
+                className={`px-4 py-2.5 border font-mono text-xs tracking-wider uppercase transition-colors cursor-pointer ${
                   selected
-                    ? 'bg-[var(--color-accent-cyan)] text-[#050507] font-bold shadow-[0_0_20px_rgba(0,240,255,0.35)]'
-                    : 'bg-[var(--color-surface)] border border-white/10 text-[var(--color-text-dim)] hover:text-white hover:border-white/25'
+                    ? 'bg-[#141413] text-[#f3efe6] border-[#141413] font-semibold'
+                    : 'bg-[#fcfbf8] border-[#141413]/30 text-[#141413] hover:border-[#141413]'
                 }`}
               >
                 {cat.index} · {cat.label}
@@ -96,7 +178,6 @@ export default function CatalogClient() {
           })}
         </div>
 
-        {/* Search & sort */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
           <input
             type="search"
@@ -104,13 +185,13 @@ export default function CatalogClient() {
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search hardware, specs, tags…"
             aria-label="Search catalog"
-            className="px-4 py-2.5 rounded-full bg-[var(--color-surface)] border border-white/12 text-sm text-white placeholder:text-white/35 outline-none focus:border-[var(--color-accent-cyan)] transition-colors sm:w-64"
+            className="px-4 py-2.5 bg-[#fcfbf8] border border-[#141413] text-sm text-[#141413] placeholder:text-[#78716c] outline-none focus:border-[#d9381e] transition-colors sm:w-64"
           />
           <select
             value={sort}
             onChange={(e) => setSort(e.target.value as SortOption)}
             aria-label="Sort products"
-            className="px-4 py-2.5 rounded-full bg-[var(--color-surface)] border border-white/12 text-sm text-white outline-none focus:border-[var(--color-accent-cyan)] transition-colors cursor-pointer"
+            className="px-4 py-2.5 bg-[#fcfbf8] border border-[#141413] text-sm text-[#141413] outline-none focus:border-[#d9381e] transition-colors cursor-pointer"
           >
             <option value="featured">Sort: Featured</option>
             <option value="price_asc">Price: Low to High</option>
@@ -121,18 +202,17 @@ export default function CatalogClient() {
       </div>
 
       {/* Results count */}
-      <p className="font-mono text-xs tracking-widest uppercase text-[var(--color-text-muted)]">
-        Showing {filtered.length} {filtered.length === 1 ? 'unit' : 'units'}
+      <p className="font-mono text-xs sm:text-sm tracking-wider uppercase text-[#57534e]">
+        Showing {unlockedProducts.length} unlocked
+        {lockedProducts.length > 0 ? ` · ${lockedProducts.length} member-only` : ''}
         {activeCategory !== 'all' ? ` in ${activeCategory}` : ''}
       </p>
 
       {/* Grid or empty state */}
       {filtered.length === 0 ? (
-        <div className="rounded-2xl border border-white/10 bg-[var(--color-surface)] px-8 py-16 text-center space-y-4">
-          <p className="font-mono text-xs tracking-widest uppercase text-[var(--color-accent-cyan)]">
-            ZERO SIGNALS FOUND
-          </p>
-          <p className="text-[var(--color-text-dim)] text-sm max-w-md mx-auto">
+        <div className="border border-[#141413] bg-[#fcfbf8] px-8 py-16 text-center space-y-4">
+          <p className="section-tracker">ZERO MATCHES</p>
+          <p className="text-[#57534e] text-base max-w-md mx-auto">
             No hardware matched your current discipline or search query.
           </p>
           <button
@@ -142,15 +222,18 @@ export default function CatalogClient() {
               setSort('featured');
               selectCategory('all');
             }}
-            className="px-6 py-2.5 rounded-full bg-gradient-to-r from-[#00f0ff] to-[#0066ff] text-[#050507] font-semibold text-sm hover:brightness-110 transition-all cursor-pointer"
+            className="px-6 py-3 bg-[#141413] text-[#f3efe6] hover:bg-[#d9381e] font-semibold text-sm transition-colors cursor-pointer"
           >
             Reset filters
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-          {filtered.map((product) => (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+          {unlockedProducts.map((product) => (
             <ProductCard key={product.slug} product={product} />
+          ))}
+          {lockedProducts.map((product) => (
+            <LockedProductCard key={product.slug} product={product} />
           ))}
         </div>
       )}

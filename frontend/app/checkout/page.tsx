@@ -23,47 +23,50 @@ export default function CheckoutPage() {
   }
 
   return (
-    <section className="pt-28 pb-24 min-h-screen">
-      <div className="max-w-5xl mx-auto px-6 space-y-10">
-        <div>
-          <p className="section-tracker mb-2">VOLTIQ // CHECKOUT</p>
+    <section className="py-14 lg:py-20 min-h-screen">
+      <div className="voltiq-container space-y-12">
+        <div className="pb-8 border-b border-[#141413]">
+          <p className="section-tracker mb-3">VOLTIQ — CHECKOUT</p>
           <h1
-            className="text-white font-bold uppercase"
+            className="text-[#141413] font-bold tracking-tight leading-[1.05]"
             style={{
               fontFamily: 'var(--font-display)',
-              fontSize: 'clamp(2rem, 4.5vw, 3rem)',
+              fontSize: 'clamp(2.25rem, 4.5vw, 3.5rem)',
             }}
           >
-            Guest &amp; Express Checkout
-            <span style={{ color: 'var(--color-accent-cyan)' }}>.</span>
+            Guest &amp; Express Checkout<span className="text-[#d9381e]">.</span>
           </h1>
         </div>
 
         {orderNumber ? (
-          <div className="rounded-3xl border border-[var(--color-accent-cyan)]/30 bg-[var(--color-surface)] p-10 text-center space-y-5">
-            <p className="section-tracker">ORDER CONFIRMED (TEST MODE)</p>
-            <h2 className="text-2xl sm:text-3xl font-bold text-white" style={{ fontFamily: 'var(--font-display)' }}>
+          <div className="border border-[#141413] bg-[#fcfbf8] p-10 text-center space-y-5 max-w-2xl mx-auto shadow-[6px_6px_0_0_#141413]">
+            <p className="font-mono text-xs font-semibold tracking-widest uppercase text-[#1f5c3e]">
+              ORDER CONFIRMED (TEST MODE)
+            </p>
+            <h2
+              className="text-3xl sm:text-4xl font-bold font-mono text-[#141413]"
+            >
               {orderNumber}
             </h2>
-            <p className="text-sm text-[var(--color-text-dim)] max-w-md mx-auto">
+            <p className="text-base text-[#57534e] max-w-md mx-auto leading-relaxed">
               Simulated checkout complete for {recipient} ({email}). Live payment
-              gateway integration is deferred to the next plan (`OQ-004`).
+              gateway integration is deferred to the next plan (OQ-004).
             </p>
             <Link
               href="/catalog"
-              className="inline-flex items-center gap-2 px-7 py-3 rounded-full font-bold text-sm text-[#050507] bg-gradient-to-r from-[#00f0ff] to-[#0066ff]"
+              className="inline-flex items-center gap-2 px-7 py-3.5 bg-[#d9381e] text-[#fcfbf8] hover:bg-[#b82b14] font-semibold text-sm transition-colors"
             >
               Continue shopping →
             </Link>
           </div>
         ) : items.length === 0 ? (
-          <div className="rounded-3xl border border-white/10 bg-[var(--color-surface)] p-12 text-center space-y-5">
-            <p className="text-[var(--color-text-dim)] text-sm">
-              Your cart is currently empty.
+          <div className="border border-[#141413] bg-[#fcfbf8] p-12 text-center space-y-5 max-w-xl mx-auto">
+            <p className="text-[#57534e] text-base">
+              Your bag is currently empty.
             </p>
             <Link
               href="/catalog"
-              className="inline-flex items-center gap-2 px-7 py-3 rounded-full font-bold text-sm text-[#050507] bg-gradient-to-r from-[#00f0ff] to-[#0066ff]"
+              className="inline-flex items-center gap-2 px-7 py-3.5 bg-[#d9381e] text-[#fcfbf8] hover:bg-[#b82b14] font-semibold text-sm transition-colors"
             >
               Browse the catalog →
             </Link>
@@ -73,14 +76,17 @@ export default function CheckoutPage() {
             {/* Shipping form */}
             <form
               onSubmit={handlePlaceOrder}
-              className="lg:col-span-3 rounded-3xl border border-white/10 bg-[var(--color-surface)] p-7 sm:p-8 space-y-5"
+              className="lg:col-span-3 border border-[#141413] bg-[#fcfbf8] p-7 sm:p-9 space-y-6"
             >
-              <p className="font-mono text-xs tracking-widest uppercase text-[var(--color-accent-cyan)]">
-                SHIPPING DETAILS
+              <p className="font-mono text-xs font-semibold tracking-widest uppercase text-[#d9381e]">
+                01 — SHIPPING DETAILS
               </p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <label htmlFor="checkout-name" className="block font-mono text-xs uppercase text-[var(--color-text-dim)]">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <div className="space-y-2">
+                  <label
+                    htmlFor="checkout-name"
+                    className="block font-mono text-xs font-semibold uppercase tracking-wider text-[#141413]"
+                  >
                     Full Name
                   </label>
                   <input
@@ -90,11 +96,14 @@ export default function CheckoutPage() {
                     value={recipient}
                     onChange={(e) => setRecipient(e.target.value)}
                     placeholder="Alex Rivera"
-                    className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/12 text-white text-sm outline-none focus:border-[var(--color-accent-cyan)]"
+                    className="w-full px-4 py-3.5 bg-[#f3efe6] border border-[#141413] text-[#141413] placeholder:text-[#78716c] text-base outline-none focus:bg-[#fcfbf8] focus:border-[#d9381e] transition-colors"
                   />
                 </div>
-                <div className="space-y-1.5">
-                  <label htmlFor="checkout-email" className="block font-mono text-xs uppercase text-[var(--color-text-dim)]">
+                <div className="space-y-2">
+                  <label
+                    htmlFor="checkout-email"
+                    className="block font-mono text-xs font-semibold uppercase tracking-wider text-[#141413]"
+                  >
                     Contact Email
                   </label>
                   <input
@@ -104,12 +113,15 @@ export default function CheckoutPage() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="alex@signal.dev"
-                    className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/12 text-white text-sm outline-none focus:border-[var(--color-accent-cyan)]"
+                    className="w-full px-4 py-3.5 bg-[#f3efe6] border border-[#141413] text-[#141413] placeholder:text-[#78716c] text-base outline-none focus:bg-[#fcfbf8] focus:border-[#d9381e] transition-colors"
                   />
                 </div>
               </div>
-              <div className="space-y-1.5">
-                <label htmlFor="checkout-address" className="block font-mono text-xs uppercase text-[var(--color-text-dim)]">
+              <div className="space-y-2">
+                <label
+                  htmlFor="checkout-address"
+                  className="block font-mono text-xs font-semibold uppercase tracking-wider text-[#141413]"
+                >
                   Street Address
                 </label>
                 <input
@@ -119,12 +131,15 @@ export default function CheckoutPage() {
                   value={line1}
                   onChange={(e) => setLine1(e.target.value)}
                   placeholder="404 Circuit Ave"
-                  className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/12 text-white text-sm outline-none focus:border-[var(--color-accent-cyan)]"
+                  className="w-full px-4 py-3.5 bg-[#f3efe6] border border-[#141413] text-[#141413] placeholder:text-[#78716c] text-base outline-none focus:bg-[#fcfbf8] focus:border-[#d9381e] transition-colors"
                 />
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <label htmlFor="checkout-city" className="block font-mono text-xs uppercase text-[var(--color-text-dim)]">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <div className="space-y-2">
+                  <label
+                    htmlFor="checkout-city"
+                    className="block font-mono text-xs font-semibold uppercase tracking-wider text-[#141413]"
+                  >
                     City
                   </label>
                   <input
@@ -134,11 +149,14 @@ export default function CheckoutPage() {
                     value={city}
                     onChange={(e) => setCity(e.target.value)}
                     placeholder="Austin"
-                    className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/12 text-white text-sm outline-none focus:border-[var(--color-accent-cyan)]"
+                    className="w-full px-4 py-3.5 bg-[#f3efe6] border border-[#141413] text-[#141413] placeholder:text-[#78716c] text-base outline-none focus:bg-[#fcfbf8] focus:border-[#d9381e] transition-colors"
                   />
                 </div>
-                <div className="space-y-1.5">
-                  <label htmlFor="checkout-postal" className="block font-mono text-xs uppercase text-[var(--color-text-dim)]">
+                <div className="space-y-2">
+                  <label
+                    htmlFor="checkout-postal"
+                    className="block font-mono text-xs font-semibold uppercase tracking-wider text-[#141413]"
+                  >
                     Postal Code
                   </label>
                   <input
@@ -148,45 +166,45 @@ export default function CheckoutPage() {
                     value={postalCode}
                     onChange={(e) => setPostalCode(e.target.value)}
                     placeholder="78701"
-                    className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/12 text-white text-sm outline-none focus:border-[var(--color-accent-cyan)]"
+                    className="w-full px-4 py-3.5 bg-[#f3efe6] border border-[#141413] text-[#141413] placeholder:text-[#78716c] text-base outline-none focus:bg-[#fcfbf8] focus:border-[#d9381e] transition-colors"
                   />
                 </div>
               </div>
 
               <button
                 type="submit"
-                className="w-full py-3.5 rounded-full font-bold text-sm text-[#050507] bg-gradient-to-r from-[#00f0ff] to-[#0066ff] hover:brightness-110 transition-all shadow-[0_0_24px_rgba(0,240,255,0.3)] cursor-pointer"
+                className="w-full py-4 bg-[#d9381e] text-[#fcfbf8] hover:bg-[#b82b14] font-semibold text-sm tracking-wide transition-colors cursor-pointer"
               >
                 Place Order (Test Mode) · {formatPrice(totalPrice)}
               </button>
             </form>
 
             {/* Summary */}
-            <aside className="lg:col-span-2 rounded-3xl border border-white/10 bg-[var(--color-surface)] p-7 space-y-5">
-              <p className="font-mono text-xs tracking-widest uppercase text-[var(--color-accent-cyan)]">
-                ORDER SUMMARY
+            <aside className="lg:col-span-2 border border-[#141413] bg-[#fcfbf8] p-7 space-y-5 shadow-[5px_5px_0_0_#141413]">
+              <p className="font-mono text-xs font-semibold tracking-widest uppercase text-[#d9381e]">
+                02 — ORDER SUMMARY
               </p>
-              <ul className="divide-y divide-white/8">
+              <ul className="divide-y divide-[#141413]/15">
                 {items.map(({ product, qty }) => (
-                  <li key={product.slug} className="flex items-center gap-3 py-3">
-                    <div className="relative w-12 h-12 rounded-lg overflow-hidden bg-[#111318] shrink-0">
-                      <Image src={product.image} alt={product.name} fill className="object-cover" sizes="48px" />
+                  <li key={product.slug} className="flex items-center gap-4 py-3.5">
+                    <div className="relative w-14 h-14 overflow-hidden bg-[#141413] border border-[#141413] shrink-0">
+                      <Image src={product.image} alt={product.name} fill className="object-cover" sizes="56px" />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-semibold text-white truncate">{product.name}</p>
-                      <p className="text-xs text-[var(--color-text-muted)] font-mono">Qty {qty}</p>
+                      <p className="text-sm font-bold text-[#141413] truncate">{product.name}</p>
+                      <p className="text-xs text-[#57534e] font-mono">Qty {qty}</p>
                     </div>
-                    <p className="text-sm font-mono text-[var(--color-accent-lime)]">
+                    <p className="text-sm font-mono font-bold text-[#141413]">
                       {formatPrice(product.price * qty)}
                     </p>
                   </li>
                 ))}
               </ul>
-              <div className="pt-4 border-t border-white/8 flex items-center justify-between">
-                <span className="font-mono text-xs tracking-widest uppercase text-[var(--color-text-dim)]">
+              <div className="pt-4 border-t border-[#141413] flex items-center justify-between">
+                <span className="font-mono text-xs font-semibold tracking-widest uppercase text-[#57534e]">
                   TOTAL
                 </span>
-                <span className="text-xl font-bold font-mono text-[var(--color-accent-lime)]">
+                <span className="text-2xl font-bold font-mono text-[#141413]">
                   {formatPrice(totalPrice)}
                 </span>
               </div>

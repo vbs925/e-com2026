@@ -19,38 +19,40 @@ export default function ProductActions({ product }: { product: Product }) {
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-4 pt-2">
+    <div className="flex flex-wrap items-center gap-3 pt-1">
       {/* Quantity stepper */}
-      <div className="inline-flex items-center rounded-full border border-white/15 bg-[var(--color-surface)] px-2 py-1.5">
+      <div className="inline-flex items-center border border-[#141413] bg-[#fcfbf8]">
         <button
           type="button"
           onClick={() => setQty((q) => Math.max(1, q - 1))}
           disabled={qty <= 1 || outOfStock}
           aria-label="Decrease quantity"
-          className="w-8 h-8 rounded-full text-white/75 hover:text-white hover:bg-white/8 transition-colors disabled:opacity-35 cursor-pointer"
+          className="w-11 h-12 text-[#141413] hover:bg-[#e7e1d4] transition-colors disabled:opacity-35 cursor-pointer font-mono text-base"
         >
           −
         </button>
-        <span className="w-10 text-center font-mono text-sm text-white">{qty}</span>
+        <span className="w-11 h-12 flex items-center justify-center border-x border-[#141413]/20 font-mono text-sm font-semibold text-[#141413]">
+          {qty}
+        </span>
         <button
           type="button"
           onClick={() => setQty((q) => Math.min(maxQty, q + 1))}
           disabled={qty >= maxQty || outOfStock}
           aria-label="Increase quantity"
-          className="w-8 h-8 rounded-full text-white/75 hover:text-white hover:bg-white/8 transition-colors disabled:opacity-35 cursor-pointer"
+          className="w-11 h-12 text-[#141413] hover:bg-[#e7e1d4] transition-colors disabled:opacity-35 cursor-pointer font-mono text-base"
         >
           +
         </button>
       </div>
 
-      {/* Add to cart */}
+      {/* Add to bag */}
       <button
         type="button"
         disabled={outOfStock}
         onClick={handleAdd}
-        className="flex-1 min-w-[200px] py-3.5 px-8 rounded-full font-bold text-sm text-[#050507] bg-gradient-to-r from-[#00f0ff] to-[#0066ff] hover:brightness-110 hover:shadow-[0_0_32px_rgba(0,240,255,0.4)] transition-all active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+        className="flex-1 min-w-[200px] h-12 px-8 bg-[#d9381e] text-[#fcfbf8] hover:bg-[#b82b14] font-semibold text-sm tracking-wide transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
       >
-        {outOfStock ? 'Out of Stock' : 'Add to cart →'}
+        {outOfStock ? 'Out of Stock' : 'Add to bag →'}
       </button>
 
       {/* Wishlist */}
@@ -59,10 +61,10 @@ export default function ProductActions({ product }: { product: Product }) {
         onClick={() => setWishlisted((prev) => !prev)}
         aria-pressed={wishlisted}
         aria-label={wishlisted ? 'Remove from wishlist' : 'Save to wishlist'}
-        className={`w-12 h-12 rounded-full border flex items-center justify-center text-lg transition-all cursor-pointer ${
+        className={`w-12 h-12 border flex items-center justify-center text-lg transition-colors cursor-pointer ${
           wishlisted
-            ? 'border-[var(--color-accent-orange)]/60 bg-[var(--color-accent-orange)]/10 text-[var(--color-accent-orange)]'
-            : 'border-white/15 bg-[var(--color-surface)] text-white/60 hover:text-[var(--color-accent-orange)] hover:border-white/30'
+            ? 'border-[#d9381e] bg-[#d9381e] text-[#fcfbf8]'
+            : 'border-[#141413] bg-[#fcfbf8] text-[#141413] hover:text-[#d9381e]'
         }`}
       >
         {wishlisted ? '♥' : '♡'}
