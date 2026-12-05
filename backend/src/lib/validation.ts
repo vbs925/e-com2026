@@ -133,12 +133,12 @@ export function validateShippingAddress(input: unknown): {
 
 // VAL-006
 export function validatePassword(password: unknown): ValidationIssue[] {
-  if (typeof password !== 'string' || password.length < 12 || password.length > 128) {
+  if (typeof password !== 'string' || password.length < 8 || password.length > 128) {
     return [
       {
         field: 'password',
         rule: 'VAL-006',
-        message: 'Password must be at least 12 characters long.',
+        message: 'Password must be at least 8 characters long.',
       },
     ];
   }

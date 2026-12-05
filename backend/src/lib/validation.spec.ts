@@ -59,7 +59,8 @@ describe('VOLTIQ validation & business rules (VAL-001..VAL-008, BR-001, BR-007)'
     assert.equal(addr.issues.length, 0);
     assert.equal(addr.address?.countryCode, 'US');
 
-    assert.equal(validatePassword('short').length, 1);
+    assert.equal(validatePassword('1234567').length, 1);
+    assert.equal(validatePassword('12345678').length, 0);
     assert.equal(validatePassword('strong-password-123').length, 0);
 
     assert.equal(validateReviewInput({ rating: 5, quote: 'Crystal-clear audio quality.' }).issues.length, 0);
