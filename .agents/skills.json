@@ -1,0 +1,8 @@
+{
+  "entries": [
+    {
+      "path": "docs",
+      "include_only": ["software-project-blueprint"]
+    }
+  ]
+}
